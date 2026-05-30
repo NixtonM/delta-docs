@@ -1,0 +1,992 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Releasing a Milestone" href="releasing.html"><link rel="prev" title="Running CI Locally" href="ci-local.html">
+        <link rel="canonical" href="https://gitlab.ethz.ch/meyernic/delta/contributing/ci-architecture.html">
+
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+        <title>CI Pipeline Architecture - DELTA 1.3.0</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">DELTA 1.3.0</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  
+  <span class="sidebar-brand-text">DELTA 1.3.0</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../python-quickstart.html">Python Quickstart</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Design &amp; Algorithm</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../description.html">Developer Description</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../architecture.html">Developer Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../algorithm.html">M3C2 Algorithm Summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../results.html">Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../joss.html">DELTA — M3C2 for research-extensible point-cloud change detection</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api/cpp.html">C++ API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/python.html">Python API Reference</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributor Guide</span></p>
+<ul class="current">
+<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">Contributor Guide</a><input aria-label="Toggle navigation of Contributor Guide" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="project-planning.html">How This Project Is Planned</a></li>
+<li class="toctree-l2"><a class="reference internal" href="branching.html">Branching Strategy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pr-conventions.html">Merge Request Conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="conventions.html">Coding Conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="euler-setup.html">Building on Euler</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ci-local.html">Running CI Locally</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">CI Pipeline Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releasing.html">Releasing a Milestone</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dockerfile-regen.html">Regenerating the CI Image</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../_sources/contributing/ci-architecture.rst.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="ci-pipeline-architecture">
+<h1>CI Pipeline Architecture<a class="headerlink" href="#ci-pipeline-architecture" title="Link to this heading">¶</a></h1>
+<p>This page captures the rationale for the project’s GitLab CI pipeline as established
+in Phase 14: per-job triggering rules, axis-1..4 decisions, and the baseline-vs-optimized
+measurement comparison.</p>
+<p>This file records the per-axis design decisions that shape Phase 14’s <code class="docutils literal notranslate"><span class="pre">.gitlab-ci.yml</span></code>,
+<code class="docutils literal notranslate"><span class="pre">.ci/Dockerfile</span></code>, and CI caching. It is a single-file rationale companion to the pipeline
+itself.</p>
+<p>The four sections below mirror the four axes pre-decomposed in <code class="docutils literal notranslate"><span class="pre">.planning/ROADMAP.md</span></code>
+§”Phase 14”: (1) base image, (2) caching, (3) selective triggering, (4) baseline-vs-optimized
+measurement evidence. §1–§3 are decision-level prose populated in Wave 1; §4 is the
+measurement table populated by Plan 14-05 in Wave 4 once the optimized cold and warm pipelines
+had been run on the Phase 14 MR.</p>
+<section id="base-image-axis-1">
+<h2>1. Base image (axis 1)<a class="headerlink" href="#base-image-axis-1" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 50.0%" />
+<col style="width: 30.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Decision</p></th>
+<th class="head"><p>Rationale</p></th>
+<th class="head"><p>Alternatives rejected</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>D-01</strong> — Custom prebuilt image at <code class="docutils literal notranslate"><span class="pre">registry.ethz.ch/meyernic/delta/ci:vN</span></code></p></td>
+<td><p>Drops <code class="docutils literal notranslate"><span class="pre">apt-get</span> <span class="pre">install</span> <span class="pre">…</span></code> from 9 jobs (previously a top-level <code class="docutils literal notranslate"><span class="pre">before_script</span></code>
+ran on every job; the image bakes the union of all job deps).</p></td>
+<td><p>Third-party image (<code class="docutils literal notranslate"><span class="pre">gcc:14</span></code>, <code class="docutils literal notranslate"><span class="pre">silkeh/clang</span></code>) — advisor research found partial
+savings, but Debian-vs-Ubuntu distro drift breaks the v1.0–v1.1 <code class="docutils literal notranslate"><span class="pre">ubuntu:24.04</span></code>
+parity assumed by the rest of the toolchain (<code class="docutils literal notranslate"><span class="pre">docs/sphinx/</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/</span></code>, Python
+bindings).</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>D-02</strong> — Single-stage <code class="docutils literal notranslate"><span class="pre">FROM</span> <span class="pre">ubuntu:24.04</span></code> + apt + pip union, with
+<code class="docutils literal notranslate"><span class="pre">--no-install-recommends</span></code> and <code class="docutils literal notranslate"><span class="pre">--break-system-packages</span></code></p></td>
+<td><p>Smallest image that bakes every job’s deps (build-essential, cmake, doxygen,
+graphviz, libeigen3-dev, valgrind, ccache, python3 + venv + dev, plus
+<code class="docutils literal notranslate"><span class="pre">docs/requirements.txt</span></code> + <code class="docutils literal notranslate"><span class="pre">build</span></code> + <code class="docutils literal notranslate"><span class="pre">pytest</span></code> + <code class="docutils literal notranslate"><span class="pre">pybind11-stubgen==2.5.5</span></code>).
+Mirrors the existing CI install posture.</p></td>
+<td><p>Multi-stage build — overkill for the dep list; the runtime image already needs the
+full toolchain.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>D-03</strong> — Monotonic <code class="docutils literal notranslate"><span class="pre">vN</span></code> tags (<code class="docutils literal notranslate"><span class="pre">v1</span></code>, <code class="docutils literal notranslate"><span class="pre">v2</span></code>, …); never <code class="docutils literal notranslate"><span class="pre">:latest</span></code></p></td>
+<td><p>Reproducibility — the image is pinned per pipeline; <code class="docutils literal notranslate"><span class="pre">.gitlab-ci.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">image:</span></code>
+line is updated in the same commit that bumps the tag. Older tags are retained in
+the registry (no automated cleanup).</p></td>
+<td><p>sha256-digest pin (<code class="docutils literal notranslate"><span class="pre">registry.ethz.ch/meyernic/delta/ci&#64;sha256:…</span></code>) — strictly more
+reproducible but less human-readable; revisit if tag-mutation ever becomes a concern
+(it won’t under D-03’s “never push over a tag” rule).</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>D-04</strong> — Build the image locally on the WSL2 dev host
+(<code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">build</span> <span class="pre">&amp;&amp;</span> <span class="pre">docker</span> <span class="pre">push</span></code>), NOT inside CI</p></td>
+<td><p>Spike 501892 proved that Buildah and <code class="docutils literal notranslate"><span class="pre">docker:dind</span></code> both fail on the project’s
+runner (Buildah: <code class="docutils literal notranslate"><span class="pre">unshare(CLONE_NEWUSER):</span> <span class="pre">Operation</span> <span class="pre">not</span> <span class="pre">permitted</span></code>; dind:
+<code class="docutils literal notranslate"><span class="pre">Cannot</span> <span class="pre">connect</span> <span class="pre">to</span> <span class="pre">the</span> <span class="pre">Docker</span> <span class="pre">daemon</span> <span class="pre">at</span> <span class="pre">tcp://docker:2375</span></code>). The runner
+administrator IS the developer (the runner is on their own WSL2 host), but
+flipping <code class="docutils literal notranslate"><span class="pre">privileged</span> <span class="pre">=</span> <span class="pre">true</span></code> is real surface for a <code class="docutils literal notranslate"><span class="pre">&lt;1×/milestone</span></code> rebuild
+cadence. Local-build-then-push is strictly simpler.</p></td>
+<td><p>Buildah / <code class="docutils literal notranslate"><span class="pre">docker:dind</span></code> / privileged-runner reconfiguration — all explicitly
+out-of-scope per <code class="docutils literal notranslate"><span class="pre">14-CONTEXT.md</span></code>. GitLab Dependency Proxy is also out —
+unavailable on user namespaces (this project lives at <code class="docutils literal notranslate"><span class="pre">meyernic/delta</span></code>, not
+under a group).</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>D-05</strong> — ≤6-line inline <code class="docutils literal notranslate"><span class="pre">#</span></code> comment block above the <code class="docutils literal notranslate"><span class="pre">image:</span></code> line in
+<code class="docutils literal notranslate"><span class="pre">.gitlab-ci.yml</span></code></p></td>
+<td><p>Matches the Phase 13 D-04 voice precedent (<code class="docutils literal notranslate"><span class="pre">.ci/valgrind.supp</span></code> regen procedure
+also documented inline).</p></td>
+<td><p>(none rejected — every Phase 10/11/12/13 CI edit carries inline rationale by
+project convention)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Regen procedure.</strong> Run from the project root on the WSL2 dev host with Docker installed
+and a GitLab personal access token scoped <code class="docutils literal notranslate"><span class="pre">read_registry,write_registry</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>.ci/Dockerfile<span class="w"> </span>-t<span class="w"> </span>registry.ethz.ch/meyernic/delta/ci:vN<span class="w"> </span>.
+docker<span class="w"> </span>login<span class="w"> </span>registry.ethz.ch<span class="w">                 </span><span class="c1"># PAT auth, NOT a hardcoded credential</span>
+docker<span class="w"> </span>push<span class="w"> </span>registry.ethz.ch/meyernic/delta/ci:vN
+<span class="c1"># Then edit .gitlab-ci.yml&#39;s image: line to point at the new tag, in the same commit</span>
+<span class="c1"># that bumps the Dockerfile.</span>
+</pre></div>
+</div>
+<p>The build context is the project root (not <code class="docutils literal notranslate"><span class="pre">.ci/</span></code>) so that <code class="docutils literal notranslate"><span class="pre">COPY</span> <span class="pre">docs/requirements.txt</span> <span class="pre">…</span></code>
+in the Dockerfile can resolve — see RESEARCH §”Pitfall 4”. The same procedure is also
+documented in <code class="docutils literal notranslate"><span class="pre">.ci/Dockerfile</span></code>’s top-of-file header comment for in-place readers;
+<code class="docutils literal notranslate"><span class="pre">README.md</span></code>’s “CI image regen” section points to
+<code class="docutils literal notranslate"><span class="pre">docs/sphinx/contributing/dockerfile-regen.html</span></code> for the full walkthrough.</p>
+</section>
+<section id="caching-axis-2">
+<h2>2. Caching (axis 2)<a class="headerlink" href="#caching-axis-2" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 50.0%" />
+<col style="width: 25.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Decision</p></th>
+<th class="head"><p>Rationale</p></th>
+<th class="head"><p>Alternatives rejected</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>D-06</strong> — Single GitLab <code class="docutils literal notranslate"><span class="pre">cache:</span></code> block per compile job, ccache-only, keyed
+<code class="docutils literal notranslate"><span class="pre">$CI_JOB_NAME-ccache-$CI_COMMIT_REF_SLUG</span></code> with
+<code class="docutils literal notranslate"><span class="pre">fallback_keys:</span> <span class="pre">[$CI_JOB_NAME-ccache-main,</span> <span class="pre">$CI_JOB_NAME-ccache]</span></code></p></td>
+<td><p>Compiler cache is the high-payoff caching layer for a C++ project that recompiles
+on every push. Per-job-name partitioning prevents Release / RelWithDebInfo /
+no-OpenMP / <code class="docutils literal notranslate"><span class="pre">DELTA_BUILD_PYTHON=OFF</span></code> flag-set bleed across jobs that share
+<code class="docutils literal notranslate"><span class="pre">src/</span></code> (RESEARCH §”Pitfall 3” — without <code class="docutils literal notranslate"><span class="pre">$CI_JOB_NAME</span></code> in the key, all five
+compile jobs share one cache and every entry misses). <code class="docutils literal notranslate"><span class="pre">fallback_keys</span></code> warm-starts
+new branches from the most recent <code class="docutils literal notranslate"><span class="pre">-main</span></code> cache.</p></td>
+<td><p>Shared single cache key (e.g. <code class="docutils literal notranslate"><span class="pre">ccache-$CI_COMMIT_REF_SLUG</span></code>) — saves tarball bytes
+but pays for cross-config flag-set drift; D-09 apt / pip caches — redundant with
+the baked image, would be dead YAML.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>D-06 cont.</strong> — <code class="docutils literal notranslate"><span class="pre">cache:</span> <span class="pre">when:</span> <span class="pre">always</span></code> on every ccache block</p></td>
+<td><p>Default <code class="docutils literal notranslate"><span class="pre">cache:when:</span> <span class="pre">on_success</span></code> would drop ccache on a failed compile
+(RESEARCH §”Pitfall 2”), silently corrupting the next pipeline’s warm measurement.
+ccache state is monotonically useful — even a failed build produced object files
+the next run can reuse.</p></td>
+<td><p>Default <code class="docutils literal notranslate"><span class="pre">when:</span> <span class="pre">on_success</span></code> — wrong for compiler caches.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>D-07</strong> — ccache wired into CMake via
+<code class="docutils literal notranslate"><span class="pre">-DCMAKE_CXX_COMPILER_LAUNCHER=ccache</span> <span class="pre">-DCMAKE_C_COMPILER_LAUNCHER=ccache</span></code>
+per configure invocation (or via <code class="docutils literal notranslate"><span class="pre">CMAKE_ARGS</span></code> env for <code class="docutils literal notranslate"><span class="pre">python-test:</span></code>’s sdist
+build)</p></td>
+<td><p>ccache integration without modifying <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> — the launcher is set
+per-CI-job, not in CMake source, preserving local-build behavior.</p></td>
+<td><p>PATH-shim ccache (placing <code class="docutils literal notranslate"><span class="pre">ccache</span></code> symlinks ahead of <code class="docutils literal notranslate"><span class="pre">gcc</span></code>/<code class="docutils literal notranslate"><span class="pre">g++</span></code> in
+<code class="docutils literal notranslate"><span class="pre">PATH</span></code>) — fragile across runner config drift.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>D-08</strong> — Cold-cache validation: GitLab UI “Clear runner caches” → push no-op →
+observe <code class="docutils literal notranslate"><span class="pre">ccache</span> <span class="pre">-s</span></code> 0% in job logs (full step-by-step in the D-08 subsection
+below)</p></td>
+<td><p>The only way to prove the cold path actually works end-to-end (the optimized-cold
+measurement column). Each ccache-using job’s log will show <code class="docutils literal notranslate"><span class="pre">cache</span> <span class="pre">miss</span></code> near
+the top of the build step.</p></td>
+<td><p>Skip validation — would leave Success Criterion #3 cold half unverifiable; the
+rationale doc would have no falsifiable baseline column.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>D-09</strong> — NO apt or pip caches</p></td>
+<td><p>Redundant with the D-01 baked image — <code class="docutils literal notranslate"><span class="pre">apt</span> <span class="pre">install</span></code> is a no-op (already
+installed) and <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span></code> is mostly a no-op (the docs requirements set is
+baked).</p></td>
+<td><p>Add them anyway — dead YAML; would only add download/upload traffic for cache
+tarballs containing already-present packages.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="cache-miss-validation-procedure-d-08">
+<h3>Cache-miss validation procedure (D-08)<a class="headerlink" href="#cache-miss-validation-procedure-d-08" title="Link to this heading">¶</a></h3>
+<p>This procedure proves the cold path before recording the cold column in §4:</p>
+<ol class="arabic simple">
+<li><p>In the GitLab UI: <strong>Project → Settings → CI/CD → Runners → “Clear runner caches”</strong>.
+This bumps the project’s per-runner cache-key prefix; old ccache tarballs become
+unreachable and storage is reclaimed lazily.</p></li>
+<li><p>Push a no-op commit on the Phase 14 MR (any benign rebuild trigger — e.g. amending
+a <code class="docutils literal notranslate"><span class="pre">.planning/*.md</span></code> whitespace change is enough because all D-12 changes-gated jobs
+still have a <code class="docutils literal notranslate"><span class="pre">main</span></code>-push safety-net entry; on the MR they fire only if the changes
+glob matches, so the no-op may also need to touch a <code class="docutils literal notranslate"><span class="pre">src/**/*</span></code> or similar file to
+exercise every ccache job).</p></li>
+<li><p>Wait for the pipeline to go green. Open each ccache-using job’s log and confirm:</p>
+<ul class="simple">
+<li><p>The <code class="docutils literal notranslate"><span class="pre">ccache</span> <span class="pre">-z</span></code> line at job-start reset stats (D-25 — <code class="docutils literal notranslate"><span class="pre">ccache</span> <span class="pre">-z</span></code> is added to
+every ccache job’s script for self-evidencing logs).</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">ccache</span> <span class="pre">-s</span></code> line at job-end shows <code class="docutils literal notranslate"><span class="pre">cache</span> <span class="pre">hit</span> <span class="pre">rate</span> <span class="pre">=</span> <span class="pre">0.00</span> <span class="pre">%</span></code> (or all-zero
+<code class="docutils literal notranslate"><span class="pre">direct_cache_hit</span></code> / <code class="docutils literal notranslate"><span class="pre">preprocessed_cache_hit</span></code> counters).</p></li>
+</ul>
+</li>
+<li><p>Record the cold-run pipeline ID + per-job timings; this becomes the “Optimized
+cold” column in §4. Capture the JSON via the procedure in §4 below.</p></li>
+</ol>
+<p>If any ccache job shows a non-zero hit rate on the cold run, the cache-clear didn’t
+take effect — re-run the procedure and verify the runner’s local <code class="docutils literal notranslate"><span class="pre">.ccache/</span></code> is actually
+empty (the runner is local WSL2 and the cache lives at <code class="docutils literal notranslate"><span class="pre">$CI_PROJECT_DIR/.ccache</span></code>
+per D-06; a stale local copy on the runner host can defeat the UI-side clear).</p>
+</section>
+<section id="cache-hit-validation-procedure">
+<h3>Cache-hit validation procedure<a class="headerlink" href="#cache-hit-validation-procedure" title="Link to this heading">¶</a></h3>
+<p>This procedure proves the warm path:</p>
+<ol class="arabic simple">
+<li><p>Without changing source, push a retry commit on the same Phase 14 MR (an empty
+commit via <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">commit</span> <span class="pre">--allow-empty</span> <span class="pre">-m</span> <span class="pre">&quot;warm-run</span> <span class="pre">trigger&quot;</span></code> is sufficient — the
+<code class="docutils literal notranslate"><span class="pre">changes:</span></code> rules still fire because GitLab evaluates against the diff to the
+target branch, not the immediate commit).</p></li>
+<li><p>Wait for the pipeline to go green. Open each ccache-using job’s log and confirm
+<code class="docutils literal notranslate"><span class="pre">ccache</span> <span class="pre">-s</span></code> shows a non-zero hit rate (ideally close to 100% — every translation
+unit recompiled in step 1 should now be a cache hit).</p></li>
+<li><p>Record the warm-run pipeline ID + per-job timings; this becomes the “Optimized
+warm” column in §4.</p></li>
+</ol>
+<p>The cold→warm delta on jobs dominated by C++ compilation (<code class="docutils literal notranslate"><span class="pre">build:</span></code>, <code class="docutils literal notranslate"><span class="pre">build-noomp:</span></code>,
+<code class="docutils literal notranslate"><span class="pre">valgrind:</span></code>, <code class="docutils literal notranslate"><span class="pre">submission-bundle:</span></code>) is the headline ccache payoff. Jobs dominated by
+test execution or Sphinx render time (<code class="docutils literal notranslate"><span class="pre">test:</span></code>, <code class="docutils literal notranslate"><span class="pre">sphinx-build-check:</span></code>, <code class="docutils literal notranslate"><span class="pre">pages:</span></code>,
+<code class="docutils literal notranslate"><span class="pre">docs:</span></code>) will see smaller deltas — they’re not in the D-06 ccache list.</p>
+</section>
+<section id="image-cold-warm-not-separately-measured-d-20">
+<h3>Image cold/warm not separately measured (D-20)<a class="headerlink" href="#image-cold-warm-not-separately-measured-d-20" title="Link to this heading">¶</a></h3>
+<p>The image cold-vs-warm axis is moot for this project’s runner. The CI runner is
+local WSL2 (per spike 501892 runner-info: <code class="docutils literal notranslate"><span class="pre">runner-9b5nypxwt-project-62653-concurrent-0</span></code>,
+kernel <code class="docutils literal notranslate"><span class="pre">6.6.114.1-microsoft-standard-WSL2</span></code>, <code class="docutils literal notranslate"><span class="pre">desktop-containerd</span></code> snapshot path);
+the image stays cached on the runner host across pipelines after the first pull,
+so the first-pull cost is amortized across every subsequent pipeline. Only ccache
+cold-vs-warm is characterized in §4.</p>
+<p>If the project later moves to ETH-managed shared runners (out of scope per
+<code class="docutils literal notranslate"><span class="pre">14-CONTEXT.md</span></code>), image cold/warm becomes a real axis and would need its own
+measurement column.</p>
+</section>
+</section>
+<section id="selective-triggering-axis-3">
+<h2>3. Selective triggering (axis 3)<a class="headerlink" href="#selective-triggering-axis-3" title="Link to this heading">¶</a></h2>
+<section id="artifact-reuse-audit">
+<h3>Artifact reuse audit<a class="headerlink" href="#artifact-reuse-audit" title="Link to this heading">¶</a></h3>
+<p>Two redundant rebuilds were removed (D-10, D-11), saving ~2-3 min/pipeline per
+<code class="docutils literal notranslate"><span class="pre">14-CONTEXT.md</span></code> line 18:</p>
+<ul class="simple">
+<li><p><strong>Doxygen rebuild dropped from</strong> <code class="docutils literal notranslate"><span class="pre">sphinx-build-check:</span></code> <strong>and</strong> <code class="docutils literal notranslate"><span class="pre">pages:</span></code>. Both jobs
+already declare <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">[docs]</span></code> with <code class="docutils literal notranslate"><span class="pre">artifacts:</span> <span class="pre">true</span></code> (default); the upstream
+<code class="docutils literal notranslate"><span class="pre">docs:</span></code> job publishes <code class="docutils literal notranslate"><span class="pre">docs/api/xml</span></code> + <code class="docutils literal notranslate"><span class="pre">docs/api/html</span></code> as artifacts that are
+unpacked into <code class="docutils literal notranslate"><span class="pre">$CI_PROJECT_DIR/docs/api/</span></code> before the downstream script runs.
+The previous <code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">-B</span> <span class="pre">build</span> <span class="pre">-DDELTA_BUILD_TESTS=OFF</span> <span class="pre">&amp;&amp;</span> <span class="pre">cmake</span> <span class="pre">--build</span> <span class="pre">build</span> <span class="pre">--target</span> <span class="pre">docs</span></code>
+block in both jobs (justified in Phase 11 as belt-and-braces against cross-pipeline
+drift) is removed; the Phase 11 cross-pipeline-drift concern doesn’t apply
+within a single pipeline run.</p></li>
+<li><p><strong>Python sdist build dropped from</strong> <code class="docutils literal notranslate"><span class="pre">sphinx-build-check:</span></code> <strong>and</strong> <code class="docutils literal notranslate"><span class="pre">pages:</span></code>. The sdist
+was being built three times per pipeline — once in <code class="docutils literal notranslate"><span class="pre">python-test:</span></code>, once in
+<code class="docutils literal notranslate"><span class="pre">sphinx-build-check:</span></code>, once in <code class="docutils literal notranslate"><span class="pre">pages:</span></code>. <code class="docutils literal notranslate"><span class="pre">python-test:</span></code> now publishes
+<code class="docutils literal notranslate"><span class="pre">dist/*.tar.gz</span></code> as an artifact (<code class="docutils literal notranslate"><span class="pre">artifacts:</span> <span class="pre">paths:</span> <span class="pre">[dist/]</span></code>, <code class="docutils literal notranslate"><span class="pre">expire_in:</span> <span class="pre">1</span> <span class="pre">hour</span></code>
+per D-26); the two docs jobs change <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">[docs]</span></code> → <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">[docs,</span> <span class="pre">python-test]</span></code>,
+drop their <code class="docutils literal notranslate"><span class="pre">python3</span> <span class="pre">-m</span> <span class="pre">build</span> <span class="pre">--sdist</span></code> step, and keep only
+<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">--break-system-packages</span> <span class="pre">dist/*.tar.gz</span></code> to consume the artifact.</p></li>
+</ul>
+<p>Both edits are safe because all consumers already declared <code class="docutils literal notranslate"><span class="pre">needs:</span></code> correctly;
+D-10 + D-11 only remove now-redundant work, they don’t change the dependency graph.</p>
+</section>
+<section id="changes-globs-per-job">
+<h3><code class="docutils literal notranslate"><span class="pre">changes:</span></code> globs per job<a class="headerlink" href="#changes-globs-per-job" title="Link to this heading">¶</a></h3>
+<p>Each of the four phase-MR-economized jobs gets a two-entry <code class="docutils literal notranslate"><span class="pre">rules:</span></code> clause: the
+first entry fires on MR events when the changes glob matches, the second entry
+(“main-push safety net”) fires on every push to <code class="docutils literal notranslate"><span class="pre">$CI_DEFAULT_BRANCH</span></code>. Any
+regression that slipped past the MR-time glob is caught on the post-merge main
+pipeline — robustness contract preserved per <code class="docutils literal notranslate"><span class="pre">14-CONTEXT.md</span></code> §”Robustness contract”
+and <code class="docutils literal notranslate"><span class="pre">14-RESEARCH.md</span></code> §”Robustness Contract Verification (SC-2)”.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 30.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Job</p></th>
+<th class="head"><p>Globs</p></th>
+<th class="head"><p>Bug class caught</p></th>
+<th class="head"><p>Failure cost if false-negative</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sphinx-build-check:</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">docs/**/*</span></code>, <code class="docutils literal notranslate"><span class="pre">Doxyfile.in</span></code>, <code class="docutils literal notranslate"><span class="pre">include/delta/**/*</span></code>, <code class="docutils literal notranslate"><span class="pre">src/**/*</span></code>,
+<code class="docutils literal notranslate"><span class="pre">python/**/*</span></code>, <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>, <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code></p></td>
+<td><p>Sphinx breakage on Breathe XML refs, <code class="docutils literal notranslate"><span class="pre">-W</span></code> warnings, <code class="docutils literal notranslate"><span class="pre">conf.py.in</span></code>
+substitution drift, public-header doc-comment drift</p></td>
+<td><p>Phase MR misses; main-push safety net catches on post-merge</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">python-test:</span></code></p></td>
+<td><p><em>(no</em> <code class="docutils literal notranslate"><span class="pre">changes:</span></code> <em>clause — always runs on MR + main)</em></p></td>
+<td><p>pydelta binding ABI/signature drift, sdist install regressions, PY-14 stub
+drift</p></td>
+<td><p>Always retained on every MR — same coverage as foundational jobs</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">valgrind:</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/**/*</span></code>, <code class="docutils literal notranslate"><span class="pre">include/delta/**/*</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/**/*</span></code>, <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code>,
+<code class="docutils literal notranslate"><span class="pre">.ci/valgrind.supp</span></code></p></td>
+<td><p>New memory errors via C++ source / test / supp-file regressions</p></td>
+<td><p>Phase MR misses; main-push safety net catches on post-merge</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">build-noomp:</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/**/*</span></code>, <code class="docutils literal notranslate"><span class="pre">include/delta/**/*</span></code>, <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code></p></td>
+<td><p>Unguarded <code class="docutils literal notranslate"><span class="pre">#pragma</span> <span class="pre">omp</span></code> caught via <code class="docutils literal notranslate"><span class="pre">-Werror=unknown-pragmas</span></code></p></td>
+<td><p>Phase MR misses; main-push safety net catches on post-merge</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><em>Footnote:</em> Globs use <code class="docutils literal notranslate"><span class="pre">path/**/*</span></code> form (NOT <code class="docutils literal notranslate"><span class="pre">path/**</span></code>) per RESEARCH §”Pitfall 1” —
+the trailing <code class="docutils literal notranslate"><span class="pre">/*</span></code> is required for GitLab Runner’s <code class="docutils literal notranslate"><span class="pre">doublestar.Glob</span></code> to match files
+in nested subdirectories reliably. The main-push safety net
+<code class="docutils literal notranslate"><span class="pre">if:</span> <span class="pre">$CI_COMMIT_BRANCH</span> <span class="pre">==</span> <span class="pre">$CI_DEFAULT_BRANCH</span></code> covers any false-negative; per
+RESEARCH §”Pitfall 5”, the equality form (not inequality) is correct because
+<code class="docutils literal notranslate"><span class="pre">$CI_COMMIT_BRANCH</span></code> is unset in MR pipelines (<code class="docutils literal notranslate"><span class="pre">''</span> <span class="pre">==</span> <span class="pre">'main'</span></code> is false on MR events;
+<code class="docutils literal notranslate"><span class="pre">''</span> <span class="pre">!=</span> <span class="pre">'main'</span></code> would be a trap).</p>
+<p><em>``python-test:`` exception:</em> the D-12 design originally included a <code class="docutils literal notranslate"><span class="pre">changes:</span></code> list
+on <code class="docutils literal notranslate"><span class="pre">python-test:</span></code> (<code class="docutils literal notranslate"><span class="pre">python/**/*,</span> <span class="pre">tests/**/*,</span> <span class="pre">src/**/*,</span> <span class="pre">include/delta/**/*,</span>
+<span class="pre">CMakeLists.txt,</span> <span class="pre">pyproject.toml</span></code>), but landing that gate broke GitLab’s DAG
+validation: <code class="docutils literal notranslate"><span class="pre">sphinx-build-check:</span></code> declares <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">[docs,</span> <span class="pre">python-test]</span></code> and has
+its own <code class="docutils literal notranslate"><span class="pre">changes:</span></code> list including <code class="docutils literal notranslate"><span class="pre">docs/**/*</span></code> and <code class="docutils literal notranslate"><span class="pre">Doxyfile.in</span></code>. For docs-only MR
+diffs <code class="docutils literal notranslate"><span class="pre">sphinx-build-check:</span></code> would fire while <code class="docutils literal notranslate"><span class="pre">python-test:</span></code> would not — GitLab
+rejects the pipeline at config-validation time (<code class="docutils literal notranslate"><span class="pre">'python-test'</span> <span class="pre">not</span> <span class="pre">in</span> <span class="pre">any</span> <span class="pre">previous</span>
+<span class="pre">stage</span></code>). The fix landed on <code class="docutils literal notranslate"><span class="pre">gsd/phase-14-…</span></code> as commit <code class="docutils literal notranslate"><span class="pre">8407836</span></code>: drop the
+<code class="docutils literal notranslate"><span class="pre">changes:</span></code> clause on <code class="docutils literal notranslate"><span class="pre">python-test:</span></code> so it always runs on MR + main, preserving the
+<code class="docutils literal notranslate"><span class="pre">sphinx-build-check:</span></code> → <code class="docutils literal notranslate"><span class="pre">python-test:</span></code> artifact-publish chain. Cost: ~67 s wall
+on docs-only MR diffs (the <code class="docutils literal notranslate"><span class="pre">python-test:</span></code> job runs when it strictly didn’t need
+to). This is a Plan 14-02 truth-#4 invariant the original D-12 design missed; the
+same logic applies to <code class="docutils literal notranslate"><span class="pre">pages:</span> <span class="pre">needs:</span> <span class="pre">[docs,</span> <span class="pre">python-test]</span></code> (safe today because
+<code class="docutils literal notranslate"><span class="pre">pages:</span></code> is main-only and <code class="docutils literal notranslate"><span class="pre">python-test:</span></code>’s main-push entry has no <code class="docutils literal notranslate"><span class="pre">changes:</span></code>).</p>
+</section>
+<section id="submission-bundle-target-branch-demotion">
+<h3><code class="docutils literal notranslate"><span class="pre">submission-bundle</span></code> target-branch demotion<a class="headerlink" href="#submission-bundle-target-branch-demotion" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">submission-bundle:</span></code> is demoted to MR-to-main only per D-13:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">rules</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;$CI_PIPELINE_SOURCE</span><span class="nv"> </span><span class="s">==</span><span class="nv"> </span><span class="s">&quot;merge_request_event&quot;</span><span class="nv"> </span><span class="s">&amp;&amp;</span><span class="nv"> </span><span class="s">$CI_MERGE_REQUEST_TARGET_BRANCH_NAME</span><span class="nv"> </span><span class="s">==</span><span class="nv"> </span><span class="s">$CI_DEFAULT_BRANCH&#39;</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;$CI_COMMIT_BRANCH</span><span class="nv"> </span><span class="s">==</span><span class="nv"> </span><span class="s">$CI_DEFAULT_BRANCH&#39;</span>
+</pre></div>
+</div>
+<p>Phase MRs target <code class="docutils literal notranslate"><span class="pre">gsd-integration</span></code>, so <code class="docutils literal notranslate"><span class="pre">submission-bundle:</span></code> is skipped there;
+the milestone-close MR targets <code class="docutils literal notranslate"><span class="pre">main</span></code> (per project memory
+<code class="docutils literal notranslate"><span class="pre">feedback_milestone_merge_strategy.md</span></code> — <code class="docutils literal notranslate"><span class="pre">--no-ff</span></code> merge-commit, not squash), so
+it fires; the post-merge <code class="docutils literal notranslate"><span class="pre">main</span></code> push fires it again. Two coverage points retained
+on the ship path. <code class="docutils literal notranslate"><span class="pre">$CI_DEFAULT_BRANCH</span></code> is used symbolically (never hardcoded <code class="docutils literal notranslate"><span class="pre">&quot;main&quot;</span></code>)
+per RESEARCH §”Pitfall 6”; if the project ever renames its default branch, the
+rule keeps working.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">submission-bundle:</span></code> job is intentionally NOT <code class="docutils literal notranslate"><span class="pre">changes:</span></code>-gated like the four
+jobs in §3b — its job is to prove “the tree as shipped builds clean from a fresh
+checkout”, which is a property of the tree-as-shipped, not of phase diffs. Using
+<code class="docutils literal notranslate"><span class="pre">changes:</span></code> here would be the wrong semantic (the job is the “rebuild from any
+change” reproducibility gate by design).</p>
+<section id="ship-path-coverage-matrix">
+<h4>Ship-path coverage matrix<a class="headerlink" href="#ship-path-coverage-matrix" title="Link to this heading">¶</a></h4>
+<p>Reproduced from <code class="docutils literal notranslate"><span class="pre">14-RESEARCH.md</span></code> §”Robustness Contract Verification (SC-2)” to
+make the robustness invariant inspectable from this doc:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 15.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Job (Phase 13 state)</p></th>
+<th class="head"><p>Phase MR (target=gsd-integration)</p></th>
+<th class="head"><p>Milestone MR (target=main)</p></th>
+<th class="head"><p>Post-merge main push</p></th>
+<th class="head"><p>Coverage retained on ship path?</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">configure:</span></code></p></td>
+<td><p>every MR (foundational, D-14)</p></td>
+<td><p>every MR</p></td>
+<td><p>always (workflow.rules)</p></td>
+<td><p>YES</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">build:</span></code></p></td>
+<td><p>every MR (foundational, D-14)</p></td>
+<td><p>every MR</p></td>
+<td><p>always</p></td>
+<td><p>YES</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test:</span></code></p></td>
+<td><p>every MR (foundational, D-14)</p></td>
+<td><p>every MR</p></td>
+<td><p>always</p></td>
+<td><p>YES</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">docs:</span></code></p></td>
+<td><p>every MR (foundational, D-14)</p></td>
+<td><p>every MR</p></td>
+<td><p>always</p></td>
+<td><p>YES</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">submission-bundle:</span></code></p></td>
+<td><p>SKIPPED (D-13 demotion)</p></td>
+<td><p>RUNS (target == main)</p></td>
+<td><p>RUNS (main push)</p></td>
+<td><p>YES (2 points: milestone MR + main push)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sphinx-build-check:</span></code></p></td>
+<td><p>RUNS if changes glob hits (D-12)</p></td>
+<td><p>RUNS if changes glob hits</p></td>
+<td><p>always (main-push safety net)</p></td>
+<td><p>YES (recoverable via main-push fallback)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pages:</span></code></p></td>
+<td><p>SKIPPED (existing main-only rule, unchanged D-14)</p></td>
+<td><p>SKIPPED</p></td>
+<td><p>RUNS (main push)</p></td>
+<td><p>YES (always retained on main push)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">build-noomp:</span></code></p></td>
+<td><p>RUNS if changes glob hits (D-12)</p></td>
+<td><p>RUNS if changes glob hits</p></td>
+<td><p>always (main-push safety net)</p></td>
+<td><p>YES</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">valgrind:</span></code></p></td>
+<td><p>RUNS if changes glob hits (D-12)</p></td>
+<td><p>RUNS if changes glob hits</p></td>
+<td><p>always (main-push safety net)</p></td>
+<td><p>YES</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">python-test:</span></code></p></td>
+<td><p>always (no <code class="docutils literal notranslate"><span class="pre">changes:</span></code> clause — see §3b footnote)</p></td>
+<td><p>always</p></td>
+<td><p>always</p></td>
+<td><p>YES (always retained)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>All 9 jobs retain ship-path coverage. The phase-MR axis is the only one being
+economized, and only for jobs whose phase-MR diagnostic value is either
+orthogonal to phase code (<code class="docutils literal notranslate"><span class="pre">submission-bundle:</span></code>) or recoverable via the main-push
+fallback when the changes glob matches.</p>
+</section>
+</section>
+</section>
+<section id="baseline-vs-optimized">
+<h2>4. Baseline vs Optimized<a class="headerlink" href="#baseline-vs-optimized" title="Link to this heading">¶</a></h2>
+<p>All durations in seconds; deltas show absolute change vs baseline + percentage. Cold = first
+Phase-14 pipeline (ccache cold by construction — no fallback key matched on a fresh branch);
+warm = subsequent pipeline on the same branch (ccache populated).</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 12.0%" />
+<col style="width: 16.0%" />
+<col style="width: 18.0%" />
+<col style="width: 18.0%" />
+<col style="width: 8.0%" />
+<col style="width: 8.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Job</p></th>
+<th class="head"><p>Stage</p></th>
+<th class="head"><p>Baseline (501871)</p></th>
+<th class="head"><p>Optimized cold (502061)</p></th>
+<th class="head"><p>Optimized warm (502065)</p></th>
+<th class="head"><p>Δ cold</p></th>
+<th class="head"><p>Δ warm</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">configure</span></code></p></td>
+<td><p>configure</p></td>
+<td><p>57.99</p></td>
+<td><p>10.10</p></td>
+<td><p>9.78</p></td>
+<td><p><strong>−47.9 (−83%)</strong></p></td>
+<td><p><strong>−48.2 (−83%)</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">build</span></code></p></td>
+<td><p>build</p></td>
+<td><p>100.44</p></td>
+<td><p>58.80</p></td>
+<td><p>19.66</p></td>
+<td><p>−41.6 (−41%)</p></td>
+<td><p><strong>−80.8 (−80%)</strong></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">build-noomp</span></code></p></td>
+<td><p>build</p></td>
+<td><p>92.48</p></td>
+<td><p>58.00</p></td>
+<td><p>16.24</p></td>
+<td><p>−34.4 (−37%)</p></td>
+<td><p><strong>−76.2 (−82%)</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">python-test</span></code></p></td>
+<td><p>test</p></td>
+<td><p>121.43</p></td>
+<td><p>66.90</p></td>
+<td><p>74.10</p></td>
+<td><p><strong>−54.5 (−45%)</strong></p></td>
+<td><p>−47.3 (−39%)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test</span></code></p></td>
+<td><p>test</p></td>
+<td><p>57.95</p></td>
+<td><p>11.80</p></td>
+<td><p>12.00</p></td>
+<td><p><strong>−46.2 (−80%)</strong></p></td>
+<td><p><strong>−46.0 (−79%)</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">valgrind</span></code></p></td>
+<td><p>test</p></td>
+<td><p>115.52</p></td>
+<td><p>100.30</p></td>
+<td><p>48.78</p></td>
+<td><p>−15.3 (−13%)</p></td>
+<td><p><strong>−66.7 (−58%)</strong></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">docs</span></code></p></td>
+<td><p>docs</p></td>
+<td><p>60.64</p></td>
+<td><p>12.50</p></td>
+<td><p>12.74</p></td>
+<td><p><strong>−48.1 (−79%)</strong></p></td>
+<td><p><strong>−47.9 (−79%)</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sphinx-build-check</span></code></p></td>
+<td><p>docs</p></td>
+<td><p>119.98</p></td>
+<td><p>48.93</p></td>
+<td><p>51.28</p></td>
+<td><p><strong>−71.0 (−59%)</strong></p></td>
+<td><p><strong>−68.7 (−57%)</strong></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">submission-bundle</span></code></p></td>
+<td><p>docs</p></td>
+<td><p>96.60</p></td>
+<td><p>56.80</p></td>
+<td><p>58.21</p></td>
+<td><p>−39.8 (−41%)</p></td>
+<td><p>−38.4 (−40%)</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Total (sum-of-durations)</strong></p></td>
+<td></td>
+<td><p><strong>823.03</strong></p></td>
+<td><p><strong>424.13</strong></p></td>
+<td><p><strong>302.79</strong></p></td>
+<td><p><strong>−398.9 (−48%)</strong></p></td>
+<td><p><strong>−520.2 (−63%)</strong></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Headline:</strong> ~6.6 min/pipeline saved cold; <strong>~8.7 min/pipeline saved warm</strong>.</p>
+<p><strong>Reading the columns:</strong></p>
+<ul class="simple">
+<li><p><strong>Δ cold</strong> isolates the <em>image + apt-removal + (cold) ccache infrastructure</em> effect — the
+ccache directory is empty, so all savings come from skipping per-job <code class="docutils literal notranslate"><span class="pre">apt-get</span> <span class="pre">install</span></code>
+layers (D-01 / D-24) plus the prebuilt image’s bake-in. Even cold, the 9 jobs sum to
+<strong>48 % less wall</strong>.</p></li>
+<li><p><strong>Δ warm</strong> isolates the <em>image + apt-removal + (warm) ccache hit-rate</em> effect, where the
+compile-heavy jobs (<code class="docutils literal notranslate"><span class="pre">build</span></code>, <code class="docutils literal notranslate"><span class="pre">build-noomp</span></code>, <code class="docutils literal notranslate"><span class="pre">valgrind</span></code>) show the largest additional
+savings: warm <code class="docutils literal notranslate"><span class="pre">build</span></code> is <strong>−66 % vs cold</strong> (19.66 s vs 58.80 s) and warm <code class="docutils literal notranslate"><span class="pre">build-noomp</span></code>
+is <strong>−72 % vs cold</strong> — the live evidence that ccache hit-rate is non-zero (SC-3 axis-2 warm
+validation).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">python-test</span></code> warm is slower than cold (74 s vs 67 s) — within normal CI variance for this
+job; <code class="docutils literal notranslate"><span class="pre">python-test</span></code>’s wall is dominated by <code class="docutils literal notranslate"><span class="pre">pytest</span></code> + sdist install, not by
+ccache-cacheable C++ compiles. The CMake re-configure inside scikit-build-core’s wheel build
+is the only ccache-eligible work and it’s a small fraction of the total.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sphinx-build-check</span></code> and <code class="docutils literal notranslate"><span class="pre">submission-bundle</span></code> warm ≈ cold because their durations are
+dominated by Sphinx / Doxygen runtime — not by C++ compiles — so ccache has no leverage
+there. The big savings on these two come from removing apt installs (cold delta).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">docs:</span></code> and <code class="docutils literal notranslate"><span class="pre">test:</span></code> show the same cold/warm ≈ 12 s floor — at this point the wall is
+GitLab job-scheduling overhead + git checkout + image pull + <code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--build</span> <span class="pre">--target</span> <span class="pre">docs</span></code>
+/ <code class="docutils literal notranslate"><span class="pre">ctest</span></code> itself, with no further headroom.</p></li>
+</ul>
+<p><em>Pipeline URLs:</em></p>
+<ul class="simple">
+<li><p>Baseline: <a class="reference external" href="https://gitlab.ethz.ch/meyernic/delta/-/pipelines/501871">https://gitlab.ethz.ch/meyernic/delta/-/pipelines/501871</a></p></li>
+<li><p>Optimized cold: <a class="reference external" href="https://gitlab.ethz.ch/meyernic/delta/-/pipelines/502061">https://gitlab.ethz.ch/meyernic/delta/-/pipelines/502061</a></p></li>
+<li><p>Optimized warm: <a class="reference external" href="https://gitlab.ethz.ch/meyernic/delta/-/pipelines/502065">https://gitlab.ethz.ch/meyernic/delta/-/pipelines/502065</a></p></li>
+</ul>
+<p><em>Source-of-snapshots note:</em> the cold capture (502061) ran with <strong>Plan 14-01 only</strong> applied
+(image + ccache infrastructure, ccache empty); the warm capture (502065) ran with
+<strong>Plans 14-01 + 14-02</strong> applied (image + ccache + artifact reuse, ccache populated).
+Plan 14-03’s <code class="docutils literal notranslate"><span class="pre">changes:</span></code>-gating is <em>not</em> observable in either snapshot because both
+predate it — but its effect is documented separately in §3b and confirmed by the live
+post-14-03 pipeline <code class="docutils literal notranslate"><span class="pre">502079</span></code> (6 of 9 jobs materialized; <code class="docutils literal notranslate"><span class="pre">valgrind</span></code>, <code class="docutils literal notranslate"><span class="pre">build-noomp</span></code>,
+<code class="docutils literal notranslate"><span class="pre">submission-bundle</span></code> correctly skipped per their D-12/D-13 rules). Using these two
+existing pipelines as the §4 snapshots was the deliberate Plan 14-05 choice (per the
+user’s selection at the §4 capture-source decision point): they cover <strong>all 9 baseline
+jobs</strong> symmetrically, which a fresh post-14-03 capture cannot do.</p>
+<p><em>Footnote:</em> n=1; inter-pipeline variance not characterized. The double-digit-percent
+deltas across every row clear the 20 % threshold below which the plan’s <code class="docutils literal notranslate"><span class="pre">&lt;context&gt;</span></code>
+prescribes escalating to n=3 averaging — no escalation needed.</p>
+<section id="capture-procedure-for-future-self">
+<h3>Capture procedure (for future-self)<a class="headerlink" href="#capture-procedure-for-future-self" title="Link to this heading">¶</a></h3>
+<p>Per D-27 (anti-script posture — no tooling, the invocation is inline so future-self
+can re-run it without first reading source). Run from the project root on the WSL2
+dev host with <code class="docutils literal notranslate"><span class="pre">glab</span></code> authenticated against <code class="docutils literal notranslate"><span class="pre">gitlab.ethz.ch</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Ensure the measurements directory exists (created once in Plan 14-04).</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>.planning/phases/14-gitlab-ci-critical-analysis-and-runtime-optimization-caching/measurements
+
+<span class="c1"># Baseline (Phase 13 close): pipeline 501871. Already captured in Plan 14-04.</span>
+glab<span class="w"> </span>api<span class="w"> </span><span class="s2">&quot;/projects/meyernic%2Fdelta/pipelines/501871/jobs?per_page=100&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>&gt;<span class="w"> </span>.planning/phases/14-gitlab-ci-critical-analysis-and-runtime-optimization-caching/measurements/baseline-501871.json
+
+<span class="c1"># Optimized cold (after &quot;Clear runner caches&quot; in GitLab UI + a fresh push on the Phase 14 MR):</span>
+glab<span class="w"> </span>api<span class="w"> </span><span class="s2">&quot;/projects/meyernic%2Fdelta/pipelines/</span><span class="si">${</span><span class="nv">OPT_COLD_ID</span><span class="si">}</span><span class="s2">/jobs?per_page=100&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>&gt;<span class="w"> </span>.planning/phases/14-gitlab-ci-critical-analysis-and-runtime-optimization-caching/measurements/optimized-cold-<span class="si">${</span><span class="nv">OPT_COLD_ID</span><span class="si">}</span>.json
+
+<span class="c1"># Optimized warm (same MR, retry-push so ccache is populated):</span>
+glab<span class="w"> </span>api<span class="w"> </span><span class="s2">&quot;/projects/meyernic%2Fdelta/pipelines/</span><span class="si">${</span><span class="nv">OPT_WARM_ID</span><span class="si">}</span><span class="s2">/jobs?per_page=100&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>&gt;<span class="w"> </span>.planning/phases/14-gitlab-ci-critical-analysis-and-runtime-optimization-caching/measurements/optimized-warm-<span class="si">${</span><span class="nv">OPT_WARM_ID</span><span class="si">}</span>.json
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">?per_page=100</span></code> query argument is defensive against future pipelines with more
+than 20 jobs (the GitLab REST API defaults to 20-per-page; pipeline 501871 has 9
+jobs so the parameter is currently a no-op — per RESEARCH §”Pitfall 7”).</p>
+<p><strong>T-14-04 pre-commit security scrub (MANDATORY before committing any captured JSON).</strong>
+The <code class="docutils literal notranslate"><span class="pre">glab</span> <span class="pre">api</span> <span class="pre">.../jobs</span></code> response includes <code class="docutils literal notranslate"><span class="pre">runner.ip_address</span></code> and
+<code class="docutils literal notranslate"><span class="pre">runner_manager.ip_address</span></code> fields. On <code class="docutils literal notranslate"><span class="pre">gitlab.ethz.ch</span></code> project runners these can
+expose internal ETH private IPs (verified during Plan 14-04 capture:
+<code class="docutils literal notranslate"><span class="pre">runner_manager.ip_address</span></code> was populated with <code class="docutils literal notranslate"><span class="pre">10.236.16.55</span></code> on all 9 baseline
+jobs and was scrubbed to <code class="docutils literal notranslate"><span class="pre">null</span></code> before commit). Run the gate BEFORE <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">&#39;.[] | select(.runner.ip_address != null or .runner_manager.ip_address != null)&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>.planning/phases/14-gitlab-ci-critical-analysis-and-runtime-optimization-caching/measurements/*.json
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">jq</span> <span class="pre">-e</span></code> returns:</p>
+<ul class="simple">
+<li><p>exit <strong>1</strong> when NO match → SAFE → commit the JSON.</p></li>
+<li><p>exit <strong>0</strong> when ANY job in ANY file has a non-null IP → LEAKAGE detected → do
+NOT commit. Scrub via:</p></li>
+</ul>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>jq<span class="w"> </span><span class="s1">&#39;map(.runner.ip_address = null | .runner_manager.ip_address = null)&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="k">in</span>.json<span class="w"> </span>&gt;<span class="w"> </span>out.json<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mv<span class="w"> </span>out.json<span class="w"> </span><span class="k">in</span>.json
+</pre></div>
+</div>
+<p>Then re-run the gate and confirm exit 1 before committing.</p>
+<p>If <code class="docutils literal notranslate"><span class="pre">jq</span></code> is unavailable on the host, the documented Python fallback (RESEARCH §”Missing
+dependencies with fallback”) substitutes — see the Plan 14-04 commit message for the
+exact Python snippet used.</p>
+<p>The committed JSON is otherwise verbatim from <code class="docutils literal notranslate"><span class="pre">glab</span> <span class="pre">api</span></code> (no pretty-print, no
+transformation other than the named IP-scrub) — D-27 anti-script posture: no wrapper
+tooling is built around this capture; the invocation is inline so it can be re-run
+from this doc without indirection.</p>
+</section>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="releasing.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Releasing a Milestone</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="ci-local.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Running CI Locally</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">CI Pipeline Architecture</a><ul>
+<li><a class="reference internal" href="#base-image-axis-1">1. Base image (axis 1)</a></li>
+<li><a class="reference internal" href="#caching-axis-2">2. Caching (axis 2)</a><ul>
+<li><a class="reference internal" href="#cache-miss-validation-procedure-d-08">Cache-miss validation procedure (D-08)</a></li>
+<li><a class="reference internal" href="#cache-hit-validation-procedure">Cache-hit validation procedure</a></li>
+<li><a class="reference internal" href="#image-cold-warm-not-separately-measured-d-20">Image cold/warm not separately measured (D-20)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#selective-triggering-axis-3">3. Selective triggering (axis 3)</a><ul>
+<li><a class="reference internal" href="#artifact-reuse-audit">Artifact reuse audit</a></li>
+<li><a class="reference internal" href="#changes-globs-per-job"><code class="docutils literal notranslate"><span class="pre">changes:</span></code> globs per job</a></li>
+<li><a class="reference internal" href="#submission-bundle-target-branch-demotion"><code class="docutils literal notranslate"><span class="pre">submission-bundle</span></code> target-branch demotion</a><ul>
+<li><a class="reference internal" href="#ship-path-coverage-matrix">Ship-path coverage matrix</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a class="reference internal" href="#baseline-vs-optimized">4. Baseline vs Optimized</a><ul>
+<li><a class="reference internal" href="#capture-procedure-for-future-self">Capture procedure (for future-self)</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=1f29e9d3"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

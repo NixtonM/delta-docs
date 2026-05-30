@@ -1,0 +1,665 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="./">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="C++ API Reference" href="api/cpp.html"><link rel="prev" title="Results" href="results.html">
+        <link rel="canonical" href="https://gitlab.ethz.ch/meyernic/delta/joss.html">
+
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+        <title>DELTA — M3C2 for research-extensible point-cloud change detection - DELTA 1.3.0</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">DELTA 1.3.0</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  
+  <span class="sidebar-brand-text">DELTA 1.3.0</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-quickstart.html">Python Quickstart</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Design &amp; Algorithm</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="description.html">Developer Description</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture.html">Developer Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="algorithm.html">M3C2 Algorithm Summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="results.html">Results</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">DELTA — M3C2 for research-extensible point-cloud change detection</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/cpp.html">C++ API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/python.html">Python API Reference</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributor Guide</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="contributing/index.html">Contributor Guide</a><input aria-label="Toggle navigation of Contributor Guide" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="contributing/project-planning.html">How This Project Is Planned</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/branching.html">Branching Strategy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/pr-conventions.html">Merge Request Conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/conventions.html">Coding Conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/euler-setup.html">Building on Euler</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/ci-local.html">Running CI Locally</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/ci-architecture.html">CI Pipeline Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/releasing.html">Releasing a Milestone</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/dockerfile-regen.html">Regenerating the CI Image</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="_sources/joss.rst.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="delta-m3c2-for-research-extensible-point-cloud-change-detection">
+<h1>DELTA — M3C2 for research-extensible point-cloud change detection<a class="headerlink" href="#delta-m3c2-for-research-extensible-point-cloud-change-detection" title="Link to this heading">¶</a></h1>
+<p>This is the JOSS-format article for DELTA. The canonical source lives at
+<code class="docutils literal notranslate"><span class="pre">docs/joss.rst</span></code>; it is surfaced in the Sphinx site via a single-line relay
+at <code class="docutils literal notranslate"><span class="pre">docs/sphinx/joss.rst</span></code> (added in Plan 22-07).</p>
+<section id="summary">
+<h2>Summary<a class="headerlink" href="#summary" title="Link to this heading">¶</a></h2>
+<p>Geoscientists routinely quantify cm-scale terrain change between repeat
+laser surveys of the same site — tracking seasonal coastal erosion, glacier
+retreat, rockfall, and geomorphic adjustment.  The de-facto baseline for this
+task is M3C2 <a class="reference internal" href="#lagueetal2013" id="id1"><span>[LagueEtAl2013]</span></a>, which computes signed distances between two
+point-cloud epochs along locally-estimated surface normals with per-point
+uncertainty.</p>
+<p><em>delta</em> is a C++17 implementation of M3C2 with Python bindings via
+<code class="docutils literal notranslate"><span class="pre">pybind11</span></code>, an OpenMP-parallel inner loop with byte-exact determinism across
+thread counts, and a strategy interface that lets researchers swap the
+neighbourhood criterion, normal estimator, distance calculator, or uncertainty
+model without touching the pipeline orchestrator.  For the full algorithmic
+walkthrough see <a class="reference internal" href="algorithm.html"><span class="doc">M3C2 Algorithm Summary</span></a>; for measured validation results see
+<a class="reference internal" href="results.html"><span class="doc">Results</span></a>.</p>
+<p>Existing M3C2 implementations include CloudCompare’s <code class="docutils literal notranslate"><span class="pre">qM3C2</span></code> plugin
+(reachable via the CloudCompare CLI and the CloudComPy <a class="reference internal" href="#cloudcompy" id="id2"><span>[CloudComPy]</span></a> Python
+wrapper <a class="reference internal" href="#cloudcompare" id="id3"><span>[CloudCompare]</span></a>), PDAL’s <code class="docutils literal notranslate"><span class="pre">filters.m3c2</span></code> <a class="reference internal" href="#pdal" id="id4"><span>[PDAL]</span></a>, and py4dgeo
+<a class="reference internal" href="#py4dgeo" id="id5"><span>[py4dgeo]</span></a>; <em>delta</em> differs in being a focused, headless, research-extensible
+toolkit rather than a component embedded in a host application or pipeline
+framework.</p>
+</section>
+<section id="statement-of-need">
+<h2>Statement of Need<a class="headerlink" href="#statement-of-need" title="Link to this heading">¶</a></h2>
+<p>Implementations of M3C2 <a class="reference internal" href="#lagueetal2013" id="id6"><span>[LagueEtAl2013]</span></a> today are tightly coupled to host
+platforms.  CloudCompare’s <code class="docutils literal notranslate"><span class="pre">qM3C2</span></code> plugin — reachable via the CloudCompare
+CLI (<code class="docutils literal notranslate"><span class="pre">-M3C2</span> <span class="pre">&lt;params_file&gt;</span></code>) and from Python through the CloudComPy wrapper
+<a class="reference internal" href="#cloudcompy" id="id7"><span>[CloudComPy]</span></a> — sits inside a &gt;200k-LOC application <a class="reference internal" href="#cloudcompare" id="id8"><span>[CloudCompare]</span></a> that bundles
+a GUI, file-format adapters, and a plugin runtime; experiments that extend M3C2
+— a different neighbourhood criterion, an alternative normal estimator, an
+uncertainty model variant — must navigate that entire envelope.  PDAL’s
+<code class="docutils literal notranslate"><span class="pre">filters.m3c2</span></code> <a class="reference internal" href="#pdal" id="id9"><span>[PDAL]</span></a> embeds the algorithm in a GDAL-rooted
+reader/filter/writer pipeline DSL.  py4dgeo <a class="reference internal" href="#py4dgeo" id="id10"><span>[py4dgeo]</span></a> offers a Python-first
+implementation with C++ kernels and OpenMP multi-threading but commits to its
+own Python-API and data-model design.</p>
+<p><strong>delta takes a different cut</strong>: a focused C++17 library organised around a
+small strategy interface — <code class="docutils literal notranslate"><span class="pre">Neighbourhood</span></code>, <code class="docutils literal notranslate"><span class="pre">NormalEstimator</span></code>,
+<code class="docutils literal notranslate"><span class="pre">DistanceCalculator</span></code>, <code class="docutils literal notranslate"><span class="pre">UncertaintyEstimator</span></code> — so adding a new algorithmic
+variant (e.g. an anisotropic neighbourhood for biased-noise studies, or a
+k-NN-along-normal strategy per Brodu &amp; Lague 2012 <a class="reference internal" href="#brodulague2012" id="id11"><span>[BroduLague2012]</span></a>) is one
+struct plugged into the existing pipeline, exercised by the same OpenMP-parallel
+and pybind11-bound surface as the baseline (see the Outlook section below for
+concrete next-step extensions).  This is the gap delta fills: a
+research-extensible M3C2 toolkit, headless, dependency-light, embeddable.</p>
+</section>
+<section id="functionality">
+<h2>Functionality<a class="headerlink" href="#functionality" title="Link to this heading">¶</a></h2>
+<section id="algorithm">
+<h3>Algorithm<a class="headerlink" href="#algorithm" title="Link to this heading">¶</a></h3>
+<p>M3C2 computes signed distances between two point-cloud epochs along
+locally-estimated surface normals, pairing each core point with a cylindrical
+or spherical search cylinder centred on the normal.  The mean projection
+difference between the two epochs gives the signed distance; the standard
+deviation of projections in both cylinders determines the Level of Detection at
+95% confidence (LoD95).  For the full algorithmic walkthrough see
+<a class="reference internal" href="algorithm.html"><span class="doc">M3C2 Algorithm Summary</span></a>.</p>
+</section>
+<section id="pipeline-structure">
+<h3>Pipeline structure<a class="headerlink" href="#pipeline-structure" title="Link to this heading">¶</a></h3>
+<p><em>delta</em> organises the computation as a linear pipeline:
+load → core-point sampling → normal estimation → distance projection →
+uncertainty (LoD95).  Each stage is backed by a strategy interface —
+<code class="docutils literal notranslate"><span class="pre">Neighbourhood</span></code>, <code class="docutils literal notranslate"><span class="pre">NormalEstimator</span></code>, <code class="docutils literal notranslate"><span class="pre">DistanceCalculator</span></code>,
+<code class="docutils literal notranslate"><span class="pre">UncertaintyEstimator</span></code> — so algorithmic variants plug into the existing
+orchestrator without touching surrounding stages.  The pipeline is available as
+the C++ <code class="docutils literal notranslate"><span class="pre">DeltaPipeline</span></code> class and as the Python <code class="docutils literal notranslate"><span class="pre">pydelta.Pipeline</span></code> /
+<code class="docutils literal notranslate"><span class="pre">pydelta.run()</span></code> surface (bindings via pybind11 <a class="reference internal" href="#pybind11" id="id12"><span>[pybind11]</span></a>).  Neighbourhood
+queries are accelerated by a nanoflann <a class="reference internal" href="#nanoflannlib" id="id13"><span>[nanoflannLib]</span></a> K-d tree; matrix operations
+use Eigen <a class="reference internal" href="#eigen" id="id14"><span>[Eigen]</span></a>; LAS/LAZ I/O uses LASlib <a class="reference internal" href="#laslib" id="id15"><span>[LASlib]</span></a>.</p>
+</section>
+<section id="validation">
+<h3>Validation<a class="headerlink" href="#validation" title="Link to this heading">¶</a></h3>
+<p>On the synthetic-sphere fixture (R=0.5, n≈400, radial Δ=0.05), the
+cylindrical neighbourhood produces a <strong>mean absolute error of MAE(cyl) = 1.64e-3</strong>
+while the spherical neighbourhood produces <strong>MAE(sph) = 2.45e-3</strong> (ratio ≈
+1.49×); the cylindrical neighbourhood’s tangent-plane alignment makes it the
+canonical M3C2 choice on curved surfaces.  On the analytic synthetic-plane
+fixture (Δ=0.05), MAE is well below 1e-3 for both neighbourhood strategies.
+See <a class="reference internal" href="results.html"><span class="doc">Results</span></a> for the full numerical tables.</p>
+<p>In addition, the algorithm was tested on a real-world data set of a hydroelectric dam
+and the results were compared to the CloudCompare implementation. The mean absolute
+error between the two implementations was found to be below 1e-3,
+demonstrating that <em>delta</em> produces results consistent with the established
+CloudCompare implementation.</p>
+</section>
+<section id="parallelism">
+<h3>Parallelism<a class="headerlink" href="#parallelism" title="Link to this heading">¶</a></h3>
+<p>The per-core-point loop is OpenMP-parallel <a class="reference internal" href="#openmp" id="id16"><span>[OpenMP]</span></a> with a measured
+<strong>3.67× speedup at 8 threads on a Ryzen 7 5800X</strong>
+(GCC 11.4, best-of-5 iterations, plane n=10000; source:
+<code class="docutils literal notranslate"><span class="pre">docs/scaling_results.txt</span></code>).  Critically, the test suite enforces a
+<strong>byte-exact-determinism contract</strong>: per-point distance and uncertainty
+outputs are bitwise-identical across thread counts, so parallel runs
+reproduce exactly without floating-point reduction-order drift.  See
+<a class="reference internal" href="results.html"><span class="doc">Results</span></a> for the full scaling table and the measurement-context caveat.</p>
+</section>
+</section>
+<section id="evaluation">
+<h2>Evaluation<a class="headerlink" href="#evaluation" title="Link to this heading">¶</a></h2>
+<p>This section maps <em>delta</em>’s deliverables to the TEHPC rubric axes (Code,
+Documentation, Technical, Process, Article).  Each row states the substantive
+claim, the evidence trail, and an honest gap — the calibrated-honesty
+discipline is deliberate.  V2-deferred items mentioned in the Gap column are
+elaborated in the Outlook section.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 15.0%" />
+<col style="width: 35.0%" />
+<col style="width: 30.0%" />
+<col style="width: 20.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Axis</p></th>
+<th class="head"><p>Self-evaluation</p></th>
+<th class="head"><p>Evidence</p></th>
+<th class="head"><p>Limitation / next improvement</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Code</p></td>
+<td><p>The codebase is in a good state for a course-scale research prototype:
+the core M3C2 workflow is implemented as a compact C++17 library,
+exposed through Python bindings, and structured around explicit
+extension points.  Its main strength is the separation between pipeline
+orchestration and interchangeable algorithmic strategies such as
+neighbourhood selection, normal estimation, distance calculation, and
+uncertainty estimation.</p></td>
+<td><p>The public C++ headers in <code class="docutils literal notranslate"><span class="pre">include/delta/*.hpp</span></code> define the main
+library interfaces; the Python bindings live in <code class="docutils literal notranslate"><span class="pre">python/pydelta/</span></code>.
+The test suite currently contains 32 <code class="docutils literal notranslate"><span class="pre">ctest</span></code> tests, which pass under
+Release, RelWithDebInfo, and no-OpenMP CI builds.</p></td>
+<td><p>The main code-quality weakness is that robustness tooling is still
+incomplete.  In particular, the current CI configuration does not yet
+include sanitizer builds such as AddressSanitizer or
+UndefinedBehaviorSanitizer.  Adding these checks is deferred to
+BUILD-V2-01.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Documentation</p></td>
+<td><p>The documentation is sufficient for reproducing the main workflow and
+understanding the design decisions behind the implementation.  Its main
+strength is that it serves both users and developers: it documents
+installation, a getting-started workflow, the M3C2 algorithm,
+architecture, validation results, Python usage, and contribution
+guidance.  The main remaining weakness is that public hosting is less
+direct than intended.</p></td>
+<td><p>The documentation sources are in <code class="docutils literal notranslate"><span class="pre">docs/sphinx/</span></code> and <code class="docutils literal notranslate"><span class="pre">docs/api/</span></code>;
+this article is maintained as <code class="docutils literal notranslate"><span class="pre">docs/joss.rst</span></code> and surfaced in the
+Sphinx site through <code class="docutils literal notranslate"><span class="pre">docs/sphinx/joss.rst</span></code>.  The documentation build is
+checked with <code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--build</span> <span class="pre">build</span> <span class="pre">--target</span> <span class="pre">sphinx-docs</span></code> using
+warning-as-error settings.</p></td>
+<td><p>Public hosting is limited by the ETH GitLab instance configuration,
+where GitLab Pages is not available for this project.  A GitHub Pages
+mirror exists at <code class="docutils literal notranslate"><span class="pre">https://nixtonm.github.io/delta-docs/</span></code>, but the
+canonical documentation artifact remains the CI-built documentation
+archive.</p></td>
+</tr>
+<tr class="row-even"><td><p>Technical</p></td>
+<td><p>The most successful technical aspect is the deterministic OpenMP
+parallelization of the per-core-point M3C2 loop.  This provides
+measurable speedup without sacrificing reproducibility: for the tested
+configurations, parallel and serial executions produce bitwise-identical
+distance and uncertainty outputs.  I therefore consider the technical
+implementation successful for the intended course-scale scope, while the
+scalability claim remains preliminary.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">docs/scaling_results.txt</span></code> records a 3.67× speedup at 8 threads on a
+Ryzen 7 5800X for the plane benchmark with <code class="docutils literal notranslate"><span class="pre">n=10000</span></code>.  TEST-07 enforces
+the bitwise-deterministic output contract across thread counts.</p></td>
+<td><p>The current performance evidence is based on workstation-scale synthetic
+fixtures.  Multi-million-point benchmarks on larger data sets or on ETH
+Euler are deferred to PERF-V2-02.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Process</p></td>
+<td><p>The development process was systematic and auditable.  I consider this a
+strength of the project because major changes were planned, implemented,
+verified, and summarized rather than added ad hoc.  This made it easier
+to preserve a working codebase while extending the library, bindings,
+tests, documentation, and CI configuration.  The main weakness is that
+the review process remained primarily self-directed.</p></td>
+<td><p>The planning and verification trail is stored in <code class="docutils literal notranslate"><span class="pre">.planning/phases/</span></code>,
+<code class="docutils literal notranslate"><span class="pre">.planning/MILESTONES.md</span></code>, and <code class="docutils literal notranslate"><span class="pre">.planning/PROJECT.md</span></code>.  The project
+also records CI runtime improvements relative to the Phase 13 baseline
+in the Performance Metrics section of <code class="docutils literal notranslate"><span class="pre">.planning/PROJECT.md</span></code>.</p></td>
+<td><p>While the audit trail and CI checks provide internal quality control,
+the project has not yet undergone external code review.  External review
+would be the next step toward assessing maintainability beyond the
+original developer.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="outlook">
+<h2>Outlook<a class="headerlink" href="#outlook" title="Link to this heading">¶</a></h2>
+<p>A natural next step would be to add a third neighbourhood strategy alongside
+<code class="docutils literal notranslate"><span class="pre">CylindricalNeighbourhood</span></code> and <code class="docutils literal notranslate"><span class="pre">SphericalNeighbourhood</span></code> implementing the
+k-nearest-neighbours-along-normal criterion of Brodu &amp; Lague
+<a class="reference internal" href="#brodulague2012" id="id17"><span>[BroduLague2012]</span></a>.  The strategy interface in <code class="docutils literal notranslate"><span class="pre">include/delta/Neighbourhood.hpp</span></code>
+is structured to absorb new variants without touching <code class="docutils literal notranslate"><span class="pre">DeltaPipeline</span></code>
+(deferred: ALG-V2-01).</p>
+<p>The current implementation accepts a single fixed <code class="docutils literal notranslate"><span class="pre">normal_scale</span></code> per run.
+The architecture in <code class="docutils literal notranslate"><span class="pre">include/delta/Estimators.hpp</span></code> (the <code class="docutils literal notranslate"><span class="pre">NormalEstimator</span></code>
+interface) is ready to support per-point scale selection via the multi-scale
+roughness criterion <a class="reference internal" href="#brodulague2012" id="id18"><span>[BroduLague2012]</span></a> — adaptive <code class="docutils literal notranslate"><span class="pre">normal_scale</span></code> becomes a
+configuration switch on the existing pipeline rather than a structural change
+(deferred: ALG-V2-02).</p>
+<p>The 3.67× thread-scaling figure was measured on a single workstation.  The
+OpenMP-parallel inner loop is already structured to scale to the
+multi-million-point regime; running <code class="docutils literal notranslate"><span class="pre">tools/scaling_bench.cpp</span></code> against larger
+fixtures on Euler is the next experimental step (deferred: PERF-V2-02).</p>
+</section>
+<section id="acknowledgements">
+<h2>Acknowledgements<a class="headerlink" href="#acknowledgements" title="Link to this heading">¶</a></h2>
+<p><em>delta</em> was developed during the spring semester of the <strong>Towards Efficient and High-Performance
+Computing for Engineers (TEHPC)</strong> course at ETH Zurich. The author thanks Dr. Mohit Pundir
+(Institute for Building Materials, ETH Zurich)
+for the course environment and feedback during the project lifecycle.</p>
+</section>
+<section id="use-of-ai">
+<h2>Use of AI<a class="headerlink" href="#use-of-ai" title="Link to this heading">¶</a></h2>
+<p>AI tools were used during the development of <em>delta</em> as an assistant for
+planning, code review, documentation drafting, and editorial revision.  In
+particular, AI assistance was used to structure development phases, identify
+potential implementation and documentation gaps, and improve the wording of
+project documentation and this article.</p>
+<p>All code, tests, documentation, numerical results, and final design decisions
+were reviewed, adapted, and verified by the author.  AI-generated suggestions
+were treated as draft material rather than authoritative output; correctness
+was checked through the project’s test suite, documentation builds, manual
+inspection, and comparison against the intended M3C2 algorithmic behaviour.</p>
+<p>The author remains responsible for the final content of the software
+repository, documentation, evaluation, and article.</p>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<div role="list" class="citation-list">
+<div class="citation" id="lagueetal2013" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>LagueEtAl2013<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id1">1</a>,<a role="doc-backlink" href="#id6">2</a>)</span>
+<p>Lague, D., Brodu, N., Leroux, J. (2013). Accurate 3D comparison
+of complex topography with terrestrial laser scanner: Application to the
+Rangitikei canyon (N-Z). <em>ISPRS Journal of Photogrammetry and Remote Sensing</em>,
+82, 10–26. <a class="reference external" href="https://doi.org/10.1016/j.isprsjprs.2013.04.009">https://doi.org/10.1016/j.isprsjprs.2013.04.009</a></p>
+</div>
+<div class="citation" id="brodulague2012" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>BroduLague2012<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id11">1</a>,<a role="doc-backlink" href="#id17">2</a>,<a role="doc-backlink" href="#id18">3</a>)</span>
+<p>Brodu, N., Lague, D. (2012). 3D terrestrial lidar data
+classification of complex natural scenes using a multi-scale dimensionality
+criterion. <em>ISPRS Journal of Photogrammetry and Remote Sensing</em>, 68, 121–134.
+<a class="reference external" href="https://doi.org/10.1016/j.isprsjprs.2012.01.006">https://doi.org/10.1016/j.isprsjprs.2012.01.006</a></p>
+</div>
+<div class="citation" id="cloudcompare" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>CloudCompare<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id3">1</a>,<a role="doc-backlink" href="#id8">2</a>)</span>
+<p>CloudCompare project. <a class="reference external" href="https://www.cloudcompare.org/">https://www.cloudcompare.org/</a> ;
+source: <a class="reference external" href="https://github.com/CloudCompare/CloudCompare">https://github.com/CloudCompare/CloudCompare</a></p>
+</div>
+<div class="citation" id="cloudcompy" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>CloudComPy<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id7">2</a>)</span>
+<p>CloudComPy — Python wrapper for CloudCompare.
+<a class="reference external" href="https://github.com/CloudCompare/CloudComPy">https://github.com/CloudCompare/CloudComPy</a></p>
+</div>
+<div class="citation" id="pdal" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>PDAL<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id4">1</a>,<a role="doc-backlink" href="#id9">2</a>)</span>
+<p>PDAL — Point Data Abstraction Library. <a class="reference external" href="https://pdal.io/">https://pdal.io/</a> ;
+filters.m3c2 stage: <a class="reference external" href="https://pdal.io/en/latest/stages/filters.m3c2.html">https://pdal.io/en/latest/stages/filters.m3c2.html</a></p>
+</div>
+<div class="citation" id="py4dgeo" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span>py4dgeo<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id5">1</a>,<a role="doc-backlink" href="#id10">2</a>)</span>
+<p>py4dgeo — Heidelberg 3D Geomonitoring.
+<a class="reference external" href="https://github.com/3dgeo-heidelberg/py4dgeo">https://github.com/3dgeo-heidelberg/py4dgeo</a></p>
+</div>
+<div class="citation" id="nanoflannlib" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id13">nanoflannLib</a><span class="fn-bracket">]</span></span>
+<p>Blanco, J.L. &amp; Rai, P.K. (2014). nanoflann: a C++ header-only
+fork of FLANN, a library for Nearest Neighbor (NN) with KD-trees.
+<a class="reference external" href="https://github.com/jlblancoc/nanoflann">https://github.com/jlblancoc/nanoflann</a></p>
+</div>
+<div class="citation" id="eigen" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id14">Eigen</a><span class="fn-bracket">]</span></span>
+<p>Guennebaud, G., Jacob, B., et al. (2010). Eigen — a C++ template
+library for linear algebra. <a class="reference external" href="http://eigen.tuxfamily.org/">http://eigen.tuxfamily.org/</a></p>
+</div>
+<div class="citation" id="laslib" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id15">LASlib</a><span class="fn-bracket">]</span></span>
+<p>Isenburg, M. (2007). LAStools — efficient LiDAR processing software.
+<a class="reference external" href="https://github.com/LAStools/LAStools">https://github.com/LAStools/LAStools</a> (LASlib + LASzip; version pinned via
+<code class="docutils literal notranslate"><span class="pre">.gitmodules</span></code> submodule SHA in this repository).</p>
+</div>
+<div class="citation" id="pybind11" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id12">pybind11</a><span class="fn-bracket">]</span></span>
+<p>Jakob, W., Rhinelander, J. &amp; Moldovan, D. (2017). pybind11 —
+seamless operability between C++11 and Python.
+<a class="reference external" href="https://github.com/pybind/pybind11">https://github.com/pybind/pybind11</a> (version pinned via <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>
+build-system in this repository).</p>
+</div>
+<div class="citation" id="openmp" role="doc-biblioentry">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id16">OpenMP</a><span class="fn-bracket">]</span></span>
+<p>OpenMP Architecture Review Board (2015). OpenMP Application
+Programming Interface, Version 4.5. <a class="reference external" href="https://www.openmp.org/specifications/">https://www.openmp.org/specifications/</a></p>
+</div>
+</div>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="api/cpp.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">C++ API Reference</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="results.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Results</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">DELTA — M3C2 for research-extensible point-cloud change detection</a><ul>
+<li><a class="reference internal" href="#summary">Summary</a></li>
+<li><a class="reference internal" href="#statement-of-need">Statement of Need</a></li>
+<li><a class="reference internal" href="#functionality">Functionality</a><ul>
+<li><a class="reference internal" href="#algorithm">Algorithm</a></li>
+<li><a class="reference internal" href="#pipeline-structure">Pipeline structure</a></li>
+<li><a class="reference internal" href="#validation">Validation</a></li>
+<li><a class="reference internal" href="#parallelism">Parallelism</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#evaluation">Evaluation</a></li>
+<li><a class="reference internal" href="#outlook">Outlook</a></li>
+<li><a class="reference internal" href="#acknowledgements">Acknowledgements</a></li>
+<li><a class="reference internal" href="#use-of-ai">Use of AI</a></li>
+<li><a class="reference internal" href="#references">References</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="_static/documentation_options.js?v=1f29e9d3"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

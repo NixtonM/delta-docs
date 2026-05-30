@@ -1,0 +1,236 @@
+Getting Started
+===============
+
+This page is the canonical install entry point for DELTA. A reader follows it
+from a fresh ``git clone`` through ``delta --help`` and a first successful
+M3C2 run without leaving the Sphinx site. The :doc:`quickstart` page extends
+this with a worked CLI example; :doc:`python-quickstart` covers the Python
+entry point.
+
+Prerequisites
+-------------
+
+System dependencies:
+
+- **CMake** ≥ 3.16
+- **C++17 compiler** — GCC ≥ 12 or a C++17-capable Clang. (Apple Clang from
+  Xcode is supported with the caveats noted in the Troubleshooting section
+  below, under "OpenMP not found on macOS".)
+- **Eigen3** (``libeigen3-dev`` on Debian/Ubuntu, ``brew install eigen`` on
+  macOS, or available as the ``eigen`` Lmod module on Euler).
+- **OpenMP** (optional) — required only for parallel runs. The pipeline
+  compiles serial when OpenMP is absent (every ``#pragma omp`` directive is
+  guarded by ``#ifdef _OPENMP``).
+- **pybind11** ≥ 3.0 + **Python** ≥ 3.10 + **NumPy** ≥ 1.24 (optional) —
+  required only when building the ``pydelta`` Python module
+  (``-DDELTA_BUILD_PYTHON=ON``).
+- **Doxygen** + **Graphviz** ``dot`` (optional) — required only for the
+  ``docs`` CMake target.
+
+Submodule dependencies (LASlib, Catch2) — pinned shas live in ``.gitmodules``
+at the repo root.
+
+Python dependencies (pybind11, numpy, scikit-build-core) — pinned in
+``pyproject.toml``.
+
+The single source of truth for every version pin is the corresponding manifest
+file; this page intentionally avoids inline version numbers so that bumps land
+in one place.
+
+Clone
+-----
+
+.. code-block:: bash
+
+   git clone <repo-url> delta
+   cd delta
+   git submodule update --init --recursive
+
+The ``--recursive`` flag is required on every fresh clone: ``third_party/``
+contains LASlib and Catch2 submodules that are registered but not checked out
+automatically.
+
+Configure and Build
+-------------------
+
+Baseline (release build with the CLI executable and the C++ test suite):
+
+.. code-block:: bash
+
+   cmake -B build -DCMAKE_BUILD_TYPE=Release -DDELTA_BUILD_TESTS=ON
+   cmake --build build
+
+The default targets are ``delta_core`` (static library) and ``delta`` (CLI
+executable). ``-DDELTA_BUILD_TESTS=ON`` registers the Catch2 test executables
+so the First-Run Validation ``ctest`` step below has something to run; the
+option defaults to ``${BUILD_TESTING}``, which is ``OFF`` unless explicitly
+enabled.
+
+Optional variants
+~~~~~~~~~~~~~~~~~
+
+- **Debug build:**
+
+  .. code-block:: bash
+
+     cmake -B build -DCMAKE_BUILD_TYPE=Debug
+
+- **Library-only build (no CLI):**
+
+  .. code-block:: bash
+
+     cmake -B build -DDELTA_BUILD_CLI=OFF
+
+- **Python bindings — production sdist install:**
+
+  .. code-block:: bash
+
+     python3 -m build --sdist
+     pip install dist/*.tar.gz
+
+- **Python bindings — editable dev install:**
+
+  .. code-block:: bash
+
+     pip install -e python/ --no-build-isolation
+
+  The ``--no-build-isolation`` flag preserves the persistent
+  ``build/python-dev/`` CMake cache configured in ``pyproject.toml``.
+
+- **Doxygen API catalogue:**
+
+  .. code-block:: bash
+
+     cmake --build build --target docs
+
+- **Sphinx site:**
+
+  .. code-block:: bash
+
+     cmake --build build --target sphinx-docs
+
+  Runs ``sphinx-build -W --keep-going`` against ``docs/sphinx/``; every
+  warning is fatal. ``sphinx-docs`` depends on ``docs`` — Doxygen must
+  succeed first.
+
+First-Run Validation
+--------------------
+
+Four sub-steps confirm the binary, the test suite, the CLI, and the Python
+module are all wired correctly.
+
+**1. Run the C++ test suite:**
+
+.. code-block:: bash
+
+   ctest --test-dir build
+
+**2. Confirm the CLI responds to ``--help``:**
+
+.. code-block:: bash
+
+   ./build/delta --help
+
+The build-tree path mirrors the README ``Example Run`` convention; the binary
+is not installed to ``PATH`` by ``cmake --build build`` alone.
+
+**3. Run M3C2 on the committed UTM fixture against itself** — near-zero
+distances at every core point:
+
+.. code-block:: bash
+
+   ./build/delta tests/fixtures/data/utm_small.las \
+                 tests/fixtures/data/utm_small.las \
+                 /tmp/delta-quickstart.laz \
+                 --normal-scale 0.3 \
+                 --projection-scale 0.2 \
+                 --neighbourhood cylindrical \
+                 --threads 4
+
+See :doc:`quickstart` for the worked-example walkthrough.
+
+**4. Confirm the Python module imports and reports the project version:**
+
+``pydelta`` must be importable. Either install it editable
+(``pip install -e python/ --no-build-isolation`` — see Optional Variants
+above), or prepend ``PYTHONPATH`` inline so the in-tree package resolves
+without an install step:
+
+.. code-block:: bash
+
+   PYTHONPATH="$PWD/python:$PYTHONPATH" python -c "import pydelta; print(pydelta.__version__)"
+
+Euler HPC variant
+-----------------
+
+On Euler login nodes, source ``scripts/module_load.sh`` before ``cmake``. See
+:doc:`contributing/euler-setup` for the full pinned module list and
+Lmod-sourcing rationale (the script **must** be sourced, not executed — a
+common pitfall called out in that page's header note).
+
+Troubleshooting
+---------------
+
+.. note::
+
+   **Eigen not found** — If ``cmake -B build`` reports
+   ``Could NOT find Eigen3``, install via apt
+   (``sudo apt install libeigen3-dev``), Homebrew on macOS
+   (``brew install eigen`` then pass
+   ``-DEigen3_DIR=$(brew --prefix eigen)/share/eigen3/cmake``), or set
+   ``CMAKE_PREFIX_PATH`` to the install root. On Euler, ``source
+   scripts/module_load.sh`` loads the pinned ``eigen/3.4.0`` module.
+
+.. note::
+
+   **OpenMP not found on macOS** — the default Apple Clang shipped with Xcode
+   does not include ``libomp``, so ``find_package(OpenMP REQUIRED)`` fails with
+   an opaque "Could NOT find OpenMP" message. Install Homebrew GCC and select
+   it before configuring::
+
+       brew install gcc
+       export CC=gcc-13 CXX=g++-13   # adjust suffix to match your installed gcc
+
+   Alternatively, ``brew install libomp`` and pass
+   ``-DOpenMP_CXX_FLAGS=-fopenmp -DOpenMP_CXX_LIB_NAMES=omp -DOpenMP_omp_LIBRARY=$(brew --prefix libomp)/lib/libomp.dylib``
+   to ``cmake``. OpenMP is required at configure time; the parallel
+   ``#pragma omp`` directives in ``src/Estimators.cpp`` and
+   ``src/DeltaPipeline.cpp`` are guarded by ``#ifdef _OPENMP``, so a
+   no-OpenMP build still compiles.
+
+.. note::
+
+   **pybind11 detection fallback** — If ``cmake -B build`` reports
+   ``DELTA_BUILD_PYTHON=OFF (pybind11 not found; ...)``, the Python bindings
+   will not build. Two resolution paths:
+
+   - **System install (preferred):** install pybind11 via pip and pass its
+     CMake config directory explicitly::
+
+         pip install --user "pybind11>=3.0,<4"
+         cmake -B build -Dpybind11_DIR=$(python3 -m pybind11 --cmakedir)
+
+     The CI image uses this approach; see ``.ci/Dockerfile``.
+
+   - **Force opt-in (debugging only):** ``cmake -B build -DDELTA_BUILD_PYTHON=ON``
+     produces a CMake configure-time error naming the missing
+     ``pybind11Config.cmake`` if pybind11 is still unreachable. Use this to
+     diagnose detection failures.
+
+   The Ubuntu ``python3-pybind11`` apt package ships pybind11 2.11.x, which is
+   below the project's ``pybind11 3.0`` floor — do not rely on it.
+
+.. note::
+
+   **LASlib submodule not initialized** — If the build fails with errors
+   referencing ``third_party/LAStools/LASlib/...`` (missing headers), run
+   ``git submodule update --init --recursive`` from the repo root. The
+   LASlib + Catch2 + nanoflann submodules are pinned in ``.gitmodules``.
+
+.. note::
+
+   **Doxygen missing → docs target absent** — If ``cmake --build build
+   --target docs`` reports "no rule to make target 'docs'", install Doxygen
+   (``sudo apt install doxygen graphviz`` or ``brew install doxygen
+   graphviz``). The ``sphinx-docs`` target depends on ``docs`` (see
+   ``CMakeLists.txt``); without Doxygen, neither builds.

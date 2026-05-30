@@ -1,0 +1,111 @@
+C++ API Reference
+=================
+
+The C++ public API of ``delta_core`` is documented below, grouped by component.
+Headers are at ``include/delta/``; namespace is ``delta``. Use the
+"On this page" sidebar on the right for in-page navigation.
+
+Pipeline
+--------
+
+.. doxygenstruct:: delta::DeltaPipelineConfig
+   :members:
+
+.. doxygenclass:: delta::DeltaPipeline
+   :members:
+
+Estimators
+----------
+
+.. doxygenclass:: delta::NormalEstimator
+   :members:
+
+.. doxygenclass:: delta::DistanceCalculator
+   :members:
+
+.. doxygenclass:: delta::UncertaintyEstimator
+   :members:
+
+Neighbourhood Strategy
+----------------------
+
+.. doxygenenum:: delta::Neighbourhood
+
+.. doxygenstruct:: delta::CylindricalNeighbourhood
+   :members:
+
+.. doxygenstruct:: delta::SphericalNeighbourhood
+   :members:
+
+.. doxygenfunction:: delta::cylindricalNeighbours
+
+Spatial Indexing
+----------------
+
+.. doxygenclass:: delta::KDTree
+   :members:
+
+I/O Adapters
+------------
+
+.. doxygenclass:: delta::PointCloudLoader
+   :members:
+
+.. doxygenclass:: delta::XyzLoader
+   :members:
+
+.. doxygenclass:: delta::LasLoader
+   :members:
+
+.. doxygenclass:: delta::PointCloudWriter
+   :members:
+
+.. doxygenclass:: delta::XyzWriter
+   :members:
+
+.. doxygenclass:: delta::LasWriter
+   :members:
+
+.. doxygenfunction:: delta::makeLoaderForPath
+.. doxygenfunction:: delta::makeWriterForPath
+
+Filters
+-------
+
+.. doxygenclass:: delta::PointCloudFilter
+   :members:
+
+.. doxygenclass:: delta::SpatialSubsamplingFilter
+   :members:
+
+.. doxygenclass:: delta::BoundingBoxFilter
+   :members:
+
+Container & Numerical Types
+---------------------------
+
+.. doxygenclass:: delta::PointCloud
+   :members:
+
+.. doxygenstruct:: delta::Vec3
+   :members:
+
+.. doxygenclass:: delta::Matrix3Xf
+   :members:
+
+.. doxygentypedef:: delta::VectorXf
+.. doxygentypedef:: delta::IndexVector
+.. doxygentypedef:: delta::ScalarFieldMap
+.. doxygentypedef:: delta::String
+.. doxygentypedef:: delta::Vector3f
+
+.. doxygenfunction:: delta::dot
+.. doxygenfunction:: delta::cross
+.. doxygenfunction:: delta::norm
+.. doxygenfunction:: delta::squaredDistance
+.. doxygenfunction:: delta::normalizedOrDefault
+
+Build-Time Constants
+--------------------
+
+.. doxygenvariable:: delta::kDeltaOmpChunk

@@ -1,0 +1,26 @@
+Contributor Guide
+=================
+
+This section is for contributors and maintainers of DELTA. It covers the
+project's development workflow, coding conventions, CI architecture, and the
+procedures needed to build, test, and extend the codebase. New contributors
+should start with ``CONTRIBUTING.md`` at the repo root, which provides a quick
+build-and-test recipe and links here for everything else.
+
+Each page below covers a specific topic in dev-onboarding order — from
+understanding the project's planning process and branching conventions, through
+coding standards and HPC setup, to the CI pipeline internals and how to
+regenerate the CI base image.
+
+.. toctree::
+   :maxdepth: 2
+
+   project-planning
+   branching
+   pr-conventions
+   conventions
+   euler-setup
+   ci-local
+   ci-architecture
+   releasing
+   dockerfile-regen

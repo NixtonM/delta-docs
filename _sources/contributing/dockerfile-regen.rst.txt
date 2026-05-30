@@ -1,0 +1,78 @@
+Regenerating the CI Image
+=========================
+
+The CI image ``registry.ethz.ch/meyernic/delta/ci:vN`` is a prebuilt Ubuntu 24.04
+image that bakes the full build and test toolchain (Eigen, Valgrind, ccache, the
+Sphinx/Doxygen doc chain, and the Python stack) into a single layer. Every job in
+``.gitlab-ci.yml`` pulls this image via the ``image:`` directive. When the apt or pip
+dependency list changes, the image must be rebuilt and pushed before the next CI
+pipeline run will see the new packages.
+
+When to Regenerate
+------------------
+
+Rebuild and push a new image whenever:
+
+- the apt package list in ``.ci/Dockerfile`` changes (add, remove, or version-pin),
+- the pip package list or any pip version pin changes,
+- or the ``docs/requirements.txt`` Sphinx dependency set changes.
+
+Always bump the monotonic version tag (``v1``, ``v2``, ``v3``, ...) on any such
+change. Never use ``:latest`` — a floating tag creates a silent supply-chain swap
+risk (Phase 14 T-14-02 mitigation).
+
+WSL2 Build Posture
+------------------
+
+The GitLab runner on this project **cannot** build Docker images. Both Buildah and
+Docker-in-Docker (dind) fail on the project-scoped runner (Buildah reports
+``unshare(CLONE_NEWUSER): Operation not permitted``; dind has no privileged-services
+access). The only working path is to build and push from a developer WSL2 host
+(Phase 14 D-04 rationale, spike 501892).
+
+Build, Login, and Push
+----------------------
+
+Run the following from the **project root** (not from inside ``.ci/``):
+
+.. code-block:: bash
+
+   # Build the image — build context must be the project root so that
+   # COPY docs/requirements.txt inside the Dockerfile resolves correctly.
+   docker build -f .ci/Dockerfile -t registry.ethz.ch/meyernic/delta/ci:vN .
+
+   # Log in with a GitLab Personal Access Token scoped to read_registry +
+   # write_registry only.  Do not use broader scopes (api, read_repository).
+   # Paste the token at the interactive prompt; never pass it as a flag or
+   # environment variable (it would land in shell history).
+   docker login registry.ethz.ch
+
+   # Push the newly tagged image.
+   docker push registry.ethz.ch/meyernic/delta/ci:vN
+
+Replace ``vN`` with the next monotonic version number (check the current ``image:``
+line in ``.gitlab-ci.yml`` to find the previous version).
+
+Updating .gitlab-ci.yml
+-----------------------
+
+Update ``.gitlab-ci.yml``'s ``image:`` line in the **same commit** that bumps
+``.ci/Dockerfile``. Both files must land together so that any CI pipeline running
+from that commit uses the correct image:
+
+.. code-block:: yaml
+
+   image: registry.ethz.ch/meyernic/delta/ci:vN   # bump vN here
+
+Registry Credential Scope
+-------------------------
+
+Use a GitLab Personal Access Token with the **minimum required scopes**:
+``read_registry`` and ``write_registry``. Do not grant broader scopes such as
+``api`` or ``read_repository`` — those are not needed and widen the blast radius if
+the token is ever leaked (Phase 14 T-14-01 mitigation). Create the token under
+**User Settings → Personal Access Tokens** on ``gitlab.ethz.ch``.
+
+The same procedure is also embedded in the top-of-file header comment of
+``.ci/Dockerfile`` for in-place readers; this page is the contributor-facing
+mirror.

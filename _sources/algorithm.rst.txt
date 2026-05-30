@@ -1,0 +1,14 @@
+M3C2 Algorithm Summary
+======================
+
+.. NOTE TO MAINTAINERS: the ``.. include::`` below slices ``docs/report.md``
+   using ``:start-after:`` / ``:end-before:`` markers that match the literal
+   heading anchors ``## 1. M3C2 Algorithm Summary`` and ``## 2. Cylindrical-vs-Spherical
+   Comparison on Synthetic Data``. If those headings are renamed in
+   ``report.md``, this include silently produces an empty section. Keep the
+   heading text stable, or update the markers here in lockstep (D-06, D-07).
+
+.. include:: ../report.md
+   :parser: myst_parser.sphinx_
+   :start-after: ## 1. M3C2 Algorithm Summary
+   :end-before: ## 2. Cylindrical-vs-Spherical Comparison on Synthetic Data

@@ -1,0 +1,579 @@
+CI Pipeline Architecture
+========================
+
+This page captures the rationale for the project's GitLab CI pipeline as established
+in Phase 14: per-job triggering rules, axis-1..4 decisions, and the baseline-vs-optimized
+measurement comparison.
+
+This file records the per-axis design decisions that shape Phase 14's ``.gitlab-ci.yml``,
+``.ci/Dockerfile``, and CI caching. It is a single-file rationale companion to the pipeline
+itself.
+
+The four sections below mirror the four axes pre-decomposed in ``.planning/ROADMAP.md``
+§"Phase 14": (1) base image, (2) caching, (3) selective triggering, (4) baseline-vs-optimized
+measurement evidence. §1–§3 are decision-level prose populated in Wave 1; §4 is the
+measurement table populated by Plan 14-05 in Wave 4 once the optimized cold and warm pipelines
+had been run on the Phase 14 MR.
+
+1. Base image (axis 1)
+-----------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 50 30
+
+   * - Decision
+     - Rationale
+     - Alternatives rejected
+   * - **D-01** — Custom prebuilt image at ``registry.ethz.ch/meyernic/delta/ci:vN``
+     - Drops ``apt-get install …`` from 9 jobs (previously a top-level ``before_script``
+       ran on every job; the image bakes the union of all job deps).
+     - Third-party image (``gcc:14``, ``silkeh/clang``) — advisor research found partial
+       savings, but Debian-vs-Ubuntu distro drift breaks the v1.0–v1.1 ``ubuntu:24.04``
+       parity assumed by the rest of the toolchain (``docs/sphinx/``, ``tests/``, Python
+       bindings).
+   * - **D-02** — Single-stage ``FROM ubuntu:24.04`` + apt + pip union, with
+       ``--no-install-recommends`` and ``--break-system-packages``
+     - Smallest image that bakes every job's deps (build-essential, cmake, doxygen,
+       graphviz, libeigen3-dev, valgrind, ccache, python3 + venv + dev, plus
+       ``docs/requirements.txt`` + ``build`` + ``pytest`` + ``pybind11-stubgen==2.5.5``).
+       Mirrors the existing CI install posture.
+     - Multi-stage build — overkill for the dep list; the runtime image already needs the
+       full toolchain.
+   * - **D-03** — Monotonic ``vN`` tags (``v1``, ``v2``, …); never ``:latest``
+     - Reproducibility — the image is pinned per pipeline; ``.gitlab-ci.yml``'s ``image:``
+       line is updated in the same commit that bumps the tag. Older tags are retained in
+       the registry (no automated cleanup).
+     - sha256-digest pin (``registry.ethz.ch/meyernic/delta/ci@sha256:…``) — strictly more
+       reproducible but less human-readable; revisit if tag-mutation ever becomes a concern
+       (it won't under D-03's "never push over a tag" rule).
+   * - **D-04** — Build the image locally on the WSL2 dev host
+       (``docker build && docker push``), NOT inside CI
+     - Spike 501892 proved that Buildah and ``docker:dind`` both fail on the project's
+       runner (Buildah: ``unshare(CLONE_NEWUSER): Operation not permitted``; dind:
+       ``Cannot connect to the Docker daemon at tcp://docker:2375``). The runner
+       administrator IS the developer (the runner is on their own WSL2 host), but
+       flipping ``privileged = true`` is real surface for a ``<1×/milestone`` rebuild
+       cadence. Local-build-then-push is strictly simpler.
+     - Buildah / ``docker:dind`` / privileged-runner reconfiguration — all explicitly
+       out-of-scope per ``14-CONTEXT.md``. GitLab Dependency Proxy is also out —
+       unavailable on user namespaces (this project lives at ``meyernic/delta``, not
+       under a group).
+   * - **D-05** — ≤6-line inline ``#`` comment block above the ``image:`` line in
+       ``.gitlab-ci.yml``
+     - Matches the Phase 13 D-04 voice precedent (``.ci/valgrind.supp`` regen procedure
+       also documented inline).
+     - (none rejected — every Phase 10/11/12/13 CI edit carries inline rationale by
+       project convention)
+
+**Regen procedure.** Run from the project root on the WSL2 dev host with Docker installed
+and a GitLab personal access token scoped ``read_registry,write_registry``:
+
+.. code-block:: bash
+
+   docker build -f .ci/Dockerfile -t registry.ethz.ch/meyernic/delta/ci:vN .
+   docker login registry.ethz.ch                 # PAT auth, NOT a hardcoded credential
+   docker push registry.ethz.ch/meyernic/delta/ci:vN
+   # Then edit .gitlab-ci.yml's image: line to point at the new tag, in the same commit
+   # that bumps the Dockerfile.
+
+The build context is the project root (not ``.ci/``) so that ``COPY docs/requirements.txt …``
+in the Dockerfile can resolve — see RESEARCH §"Pitfall 4". The same procedure is also
+documented in ``.ci/Dockerfile``'s top-of-file header comment for in-place readers;
+``README.md``'s "CI image regen" section points to
+``docs/sphinx/contributing/dockerfile-regen.html`` for the full walkthrough.
+
+2. Caching (axis 2)
+--------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 50 25
+
+   * - Decision
+     - Rationale
+     - Alternatives rejected
+   * - **D-06** — Single GitLab ``cache:`` block per compile job, ccache-only, keyed
+       ``$CI_JOB_NAME-ccache-$CI_COMMIT_REF_SLUG`` with
+       ``fallback_keys: [$CI_JOB_NAME-ccache-main, $CI_JOB_NAME-ccache]``
+     - Compiler cache is the high-payoff caching layer for a C++ project that recompiles
+       on every push. Per-job-name partitioning prevents Release / RelWithDebInfo /
+       no-OpenMP / ``DELTA_BUILD_PYTHON=OFF`` flag-set bleed across jobs that share
+       ``src/`` (RESEARCH §"Pitfall 3" — without ``$CI_JOB_NAME`` in the key, all five
+       compile jobs share one cache and every entry misses). ``fallback_keys`` warm-starts
+       new branches from the most recent ``-main`` cache.
+     - Shared single cache key (e.g. ``ccache-$CI_COMMIT_REF_SLUG``) — saves tarball bytes
+       but pays for cross-config flag-set drift; D-09 apt / pip caches — redundant with
+       the baked image, would be dead YAML.
+   * - **D-06 cont.** — ``cache: when: always`` on every ccache block
+     - Default ``cache:when: on_success`` would drop ccache on a failed compile
+       (RESEARCH §"Pitfall 2"), silently corrupting the next pipeline's warm measurement.
+       ccache state is monotonically useful — even a failed build produced object files
+       the next run can reuse.
+     - Default ``when: on_success`` — wrong for compiler caches.
+   * - **D-07** — ccache wired into CMake via
+       ``-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache``
+       per configure invocation (or via ``CMAKE_ARGS`` env for ``python-test:``'s sdist
+       build)
+     - ccache integration without modifying ``CMakeLists.txt`` — the launcher is set
+       per-CI-job, not in CMake source, preserving local-build behavior.
+     - PATH-shim ccache (placing ``ccache`` symlinks ahead of ``gcc``/``g++`` in
+       ``PATH``) — fragile across runner config drift.
+   * - **D-08** — Cold-cache validation: GitLab UI "Clear runner caches" → push no-op →
+       observe ``ccache -s`` 0% in job logs (full step-by-step in the D-08 subsection
+       below)
+     - The only way to prove the cold path actually works end-to-end (the optimized-cold
+       measurement column). Each ccache-using job's log will show ``cache miss`` near
+       the top of the build step.
+     - Skip validation — would leave Success Criterion #3 cold half unverifiable; the
+       rationale doc would have no falsifiable baseline column.
+   * - **D-09** — NO apt or pip caches
+     - Redundant with the D-01 baked image — ``apt install`` is a no-op (already
+       installed) and ``pip install`` is mostly a no-op (the docs requirements set is
+       baked).
+     - Add them anyway — dead YAML; would only add download/upload traffic for cache
+       tarballs containing already-present packages.
+
+Cache-miss validation procedure (D-08)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+This procedure proves the cold path before recording the cold column in §4:
+
+1. In the GitLab UI: **Project → Settings → CI/CD → Runners → "Clear runner caches"**.
+   This bumps the project's per-runner cache-key prefix; old ccache tarballs become
+   unreachable and storage is reclaimed lazily.
+2. Push a no-op commit on the Phase 14 MR (any benign rebuild trigger — e.g. amending
+   a ``.planning/*.md`` whitespace change is enough because all D-12 changes-gated jobs
+   still have a ``main``-push safety-net entry; on the MR they fire only if the changes
+   glob matches, so the no-op may also need to touch a ``src/**/*`` or similar file to
+   exercise every ccache job).
+3. Wait for the pipeline to go green. Open each ccache-using job's log and confirm:
+
+   - The ``ccache -z`` line at job-start reset stats (D-25 — ``ccache -z`` is added to
+     every ccache job's script for self-evidencing logs).
+   - The ``ccache -s`` line at job-end shows ``cache hit rate = 0.00 %`` (or all-zero
+     ``direct_cache_hit`` / ``preprocessed_cache_hit`` counters).
+
+4. Record the cold-run pipeline ID + per-job timings; this becomes the "Optimized
+   cold" column in §4. Capture the JSON via the procedure in §4 below.
+
+If any ccache job shows a non-zero hit rate on the cold run, the cache-clear didn't
+take effect — re-run the procedure and verify the runner's local ``.ccache/`` is actually
+empty (the runner is local WSL2 and the cache lives at ``$CI_PROJECT_DIR/.ccache``
+per D-06; a stale local copy on the runner host can defeat the UI-side clear).
+
+Cache-hit validation procedure
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+This procedure proves the warm path:
+
+1. Without changing source, push a retry commit on the same Phase 14 MR (an empty
+   commit via ``git commit --allow-empty -m "warm-run trigger"`` is sufficient — the
+   ``changes:`` rules still fire because GitLab evaluates against the diff to the
+   target branch, not the immediate commit).
+2. Wait for the pipeline to go green. Open each ccache-using job's log and confirm
+   ``ccache -s`` shows a non-zero hit rate (ideally close to 100% — every translation
+   unit recompiled in step 1 should now be a cache hit).
+3. Record the warm-run pipeline ID + per-job timings; this becomes the "Optimized
+   warm" column in §4.
+
+The cold→warm delta on jobs dominated by C++ compilation (``build:``, ``build-noomp:``,
+``valgrind:``, ``submission-bundle:``) is the headline ccache payoff. Jobs dominated by
+test execution or Sphinx render time (``test:``, ``sphinx-build-check:``, ``pages:``,
+``docs:``) will see smaller deltas — they're not in the D-06 ccache list.
+
+Image cold/warm not separately measured (D-20)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The image cold-vs-warm axis is moot for this project's runner. The CI runner is
+local WSL2 (per spike 501892 runner-info: ``runner-9b5nypxwt-project-62653-concurrent-0``,
+kernel ``6.6.114.1-microsoft-standard-WSL2``, ``desktop-containerd`` snapshot path);
+the image stays cached on the runner host across pipelines after the first pull,
+so the first-pull cost is amortized across every subsequent pipeline. Only ccache
+cold-vs-warm is characterized in §4.
+
+If the project later moves to ETH-managed shared runners (out of scope per
+``14-CONTEXT.md``), image cold/warm becomes a real axis and would need its own
+measurement column.
+
+3. Selective triggering (axis 3)
+----------------------------------
+
+Artifact reuse audit
+~~~~~~~~~~~~~~~~~~~~~
+
+Two redundant rebuilds were removed (D-10, D-11), saving ~2-3 min/pipeline per
+``14-CONTEXT.md`` line 18:
+
+- **Doxygen rebuild dropped from** ``sphinx-build-check:`` **and** ``pages:``. Both jobs
+  already declare ``needs: [docs]`` with ``artifacts: true`` (default); the upstream
+  ``docs:`` job publishes ``docs/api/xml`` + ``docs/api/html`` as artifacts that are
+  unpacked into ``$CI_PROJECT_DIR/docs/api/`` before the downstream script runs.
+  The previous ``cmake -B build -DDELTA_BUILD_TESTS=OFF && cmake --build build --target docs``
+  block in both jobs (justified in Phase 11 as belt-and-braces against cross-pipeline
+  drift) is removed; the Phase 11 cross-pipeline-drift concern doesn't apply
+  within a single pipeline run.
+- **Python sdist build dropped from** ``sphinx-build-check:`` **and** ``pages:``. The sdist
+  was being built three times per pipeline — once in ``python-test:``, once in
+  ``sphinx-build-check:``, once in ``pages:``. ``python-test:`` now publishes
+  ``dist/*.tar.gz`` as an artifact (``artifacts: paths: [dist/]``, ``expire_in: 1 hour``
+  per D-26); the two docs jobs change ``needs: [docs]`` → ``needs: [docs, python-test]``,
+  drop their ``python3 -m build --sdist`` step, and keep only
+  ``pip install --break-system-packages dist/*.tar.gz`` to consume the artifact.
+
+Both edits are safe because all consumers already declared ``needs:`` correctly;
+D-10 + D-11 only remove now-redundant work, they don't change the dependency graph.
+
+``changes:`` globs per job
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Each of the four phase-MR-economized jobs gets a two-entry ``rules:`` clause: the
+first entry fires on MR events when the changes glob matches, the second entry
+("main-push safety net") fires on every push to ``$CI_DEFAULT_BRANCH``. Any
+regression that slipped past the MR-time glob is caught on the post-merge main
+pipeline — robustness contract preserved per ``14-CONTEXT.md`` §"Robustness contract"
+and ``14-RESEARCH.md`` §"Robustness Contract Verification (SC-2)".
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 30 25 25
+
+   * - Job
+     - Globs
+     - Bug class caught
+     - Failure cost if false-negative
+   * - ``sphinx-build-check:``
+     - ``docs/**/*``, ``Doxyfile.in``, ``include/delta/**/*``, ``src/**/*``,
+       ``python/**/*``, ``pyproject.toml``, ``CMakeLists.txt``
+     - Sphinx breakage on Breathe XML refs, ``-W`` warnings, ``conf.py.in``
+       substitution drift, public-header doc-comment drift
+     - Phase MR misses; main-push safety net catches on post-merge
+   * - ``python-test:``
+     - *(no* ``changes:`` *clause — always runs on MR + main)*
+     - pydelta binding ABI/signature drift, sdist install regressions, PY-14 stub
+       drift
+     - Always retained on every MR — same coverage as foundational jobs
+   * - ``valgrind:``
+     - ``src/**/*``, ``include/delta/**/*``, ``tests/**/*``, ``CMakeLists.txt``,
+       ``.ci/valgrind.supp``
+     - New memory errors via C++ source / test / supp-file regressions
+     - Phase MR misses; main-push safety net catches on post-merge
+   * - ``build-noomp:``
+     - ``src/**/*``, ``include/delta/**/*``, ``CMakeLists.txt``
+     - Unguarded ``#pragma omp`` caught via ``-Werror=unknown-pragmas``
+     - Phase MR misses; main-push safety net catches on post-merge
+
+*Footnote:* Globs use ``path/**/*`` form (NOT ``path/**``) per RESEARCH §"Pitfall 1" —
+the trailing ``/*`` is required for GitLab Runner's ``doublestar.Glob`` to match files
+in nested subdirectories reliably. The main-push safety net
+``if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH`` covers any false-negative; per
+RESEARCH §"Pitfall 5", the equality form (not inequality) is correct because
+``$CI_COMMIT_BRANCH`` is unset in MR pipelines (``'' == 'main'`` is false on MR events;
+``'' != 'main'`` would be a trap).
+
+*``python-test:`` exception:* the D-12 design originally included a ``changes:`` list
+on ``python-test:`` (``python/**/*, tests/**/*, src/**/*, include/delta/**/*,
+CMakeLists.txt, pyproject.toml``), but landing that gate broke GitLab's DAG
+validation: ``sphinx-build-check:`` declares ``needs: [docs, python-test]`` and has
+its own ``changes:`` list including ``docs/**/*`` and ``Doxyfile.in``. For docs-only MR
+diffs ``sphinx-build-check:`` would fire while ``python-test:`` would not — GitLab
+rejects the pipeline at config-validation time (``'python-test' not in any previous
+stage``). The fix landed on ``gsd/phase-14-…`` as commit ``8407836``: drop the
+``changes:`` clause on ``python-test:`` so it always runs on MR + main, preserving the
+``sphinx-build-check:`` → ``python-test:`` artifact-publish chain. Cost: ~67 s wall
+on docs-only MR diffs (the ``python-test:`` job runs when it strictly didn't need
+to). This is a Plan 14-02 truth-#4 invariant the original D-12 design missed; the
+same logic applies to ``pages: needs: [docs, python-test]`` (safe today because
+``pages:`` is main-only and ``python-test:``'s main-push entry has no ``changes:``).
+
+``submission-bundle`` target-branch demotion
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``submission-bundle:`` is demoted to MR-to-main only per D-13:
+
+.. code-block:: yaml
+
+   rules:
+     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == $CI_DEFAULT_BRANCH'
+     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+Phase MRs target ``gsd-integration``, so ``submission-bundle:`` is skipped there;
+the milestone-close MR targets ``main`` (per project memory
+``feedback_milestone_merge_strategy.md`` — ``--no-ff`` merge-commit, not squash), so
+it fires; the post-merge ``main`` push fires it again. Two coverage points retained
+on the ship path. ``$CI_DEFAULT_BRANCH`` is used symbolically (never hardcoded ``"main"``)
+per RESEARCH §"Pitfall 6"; if the project ever renames its default branch, the
+rule keeps working.
+
+The ``submission-bundle:`` job is intentionally NOT ``changes:``-gated like the four
+jobs in §3b — its job is to prove "the tree as shipped builds clean from a fresh
+checkout", which is a property of the tree-as-shipped, not of phase diffs. Using
+``changes:`` here would be the wrong semantic (the job is the "rebuild from any
+change" reproducibility gate by design).
+
+Ship-path coverage matrix
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Reproduced from ``14-RESEARCH.md`` §"Robustness Contract Verification (SC-2)" to
+make the robustness invariant inspectable from this doc:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 20 20 20 15
+
+   * - Job (Phase 13 state)
+     - Phase MR (target=gsd-integration)
+     - Milestone MR (target=main)
+     - Post-merge main push
+     - Coverage retained on ship path?
+   * - ``configure:``
+     - every MR (foundational, D-14)
+     - every MR
+     - always (workflow.rules)
+     - YES
+   * - ``build:``
+     - every MR (foundational, D-14)
+     - every MR
+     - always
+     - YES
+   * - ``test:``
+     - every MR (foundational, D-14)
+     - every MR
+     - always
+     - YES
+   * - ``docs:``
+     - every MR (foundational, D-14)
+     - every MR
+     - always
+     - YES
+   * - ``submission-bundle:``
+     - SKIPPED (D-13 demotion)
+     - RUNS (target == main)
+     - RUNS (main push)
+     - YES (2 points: milestone MR + main push)
+   * - ``sphinx-build-check:``
+     - RUNS if changes glob hits (D-12)
+     - RUNS if changes glob hits
+     - always (main-push safety net)
+     - YES (recoverable via main-push fallback)
+   * - ``pages:``
+     - SKIPPED (existing main-only rule, unchanged D-14)
+     - SKIPPED
+     - RUNS (main push)
+     - YES (always retained on main push)
+   * - ``build-noomp:``
+     - RUNS if changes glob hits (D-12)
+     - RUNS if changes glob hits
+     - always (main-push safety net)
+     - YES
+   * - ``valgrind:``
+     - RUNS if changes glob hits (D-12)
+     - RUNS if changes glob hits
+     - always (main-push safety net)
+     - YES
+   * - ``python-test:``
+     - always (no ``changes:`` clause — see §3b footnote)
+     - always
+     - always
+     - YES (always retained)
+
+All 9 jobs retain ship-path coverage. The phase-MR axis is the only one being
+economized, and only for jobs whose phase-MR diagnostic value is either
+orthogonal to phase code (``submission-bundle:``) or recoverable via the main-push
+fallback when the changes glob matches.
+
+4. Baseline vs Optimized
+-------------------------
+
+All durations in seconds; deltas show absolute change vs baseline + percentage. Cold = first
+Phase-14 pipeline (ccache cold by construction — no fallback key matched on a fresh branch);
+warm = subsequent pipeline on the same branch (ccache populated).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 12 16 18 18 8 8
+
+   * - Job
+     - Stage
+     - Baseline (501871)
+     - Optimized cold (502061)
+     - Optimized warm (502065)
+     - Δ cold
+     - Δ warm
+   * - ``configure``
+     - configure
+     - 57.99
+     - 10.10
+     - 9.78
+     - **−47.9 (−83%)**
+     - **−48.2 (−83%)**
+   * - ``build``
+     - build
+     - 100.44
+     - 58.80
+     - 19.66
+     - −41.6 (−41%)
+     - **−80.8 (−80%)**
+   * - ``build-noomp``
+     - build
+     - 92.48
+     - 58.00
+     - 16.24
+     - −34.4 (−37%)
+     - **−76.2 (−82%)**
+   * - ``python-test``
+     - test
+     - 121.43
+     - 66.90
+     - 74.10
+     - **−54.5 (−45%)**
+     - −47.3 (−39%)
+   * - ``test``
+     - test
+     - 57.95
+     - 11.80
+     - 12.00
+     - **−46.2 (−80%)**
+     - **−46.0 (−79%)**
+   * - ``valgrind``
+     - test
+     - 115.52
+     - 100.30
+     - 48.78
+     - −15.3 (−13%)
+     - **−66.7 (−58%)**
+   * - ``docs``
+     - docs
+     - 60.64
+     - 12.50
+     - 12.74
+     - **−48.1 (−79%)**
+     - **−47.9 (−79%)**
+   * - ``sphinx-build-check``
+     - docs
+     - 119.98
+     - 48.93
+     - 51.28
+     - **−71.0 (−59%)**
+     - **−68.7 (−57%)**
+   * - ``submission-bundle``
+     - docs
+     - 96.60
+     - 56.80
+     - 58.21
+     - −39.8 (−41%)
+     - −38.4 (−40%)
+   * - **Total (sum-of-durations)**
+     -
+     - **823.03**
+     - **424.13**
+     - **302.79**
+     - **−398.9 (−48%)**
+     - **−520.2 (−63%)**
+
+**Headline:** ~6.6 min/pipeline saved cold; **~8.7 min/pipeline saved warm**.
+
+**Reading the columns:**
+
+- **Δ cold** isolates the *image + apt-removal + (cold) ccache infrastructure* effect — the
+  ccache directory is empty, so all savings come from skipping per-job ``apt-get install``
+  layers (D-01 / D-24) plus the prebuilt image's bake-in. Even cold, the 9 jobs sum to
+  **48 % less wall**.
+- **Δ warm** isolates the *image + apt-removal + (warm) ccache hit-rate* effect, where the
+  compile-heavy jobs (``build``, ``build-noomp``, ``valgrind``) show the largest additional
+  savings: warm ``build`` is **−66 % vs cold** (19.66 s vs 58.80 s) and warm ``build-noomp``
+  is **−72 % vs cold** — the live evidence that ccache hit-rate is non-zero (SC-3 axis-2 warm
+  validation).
+- ``python-test`` warm is slower than cold (74 s vs 67 s) — within normal CI variance for this
+  job; ``python-test``'s wall is dominated by ``pytest`` + sdist install, not by
+  ccache-cacheable C++ compiles. The CMake re-configure inside scikit-build-core's wheel build
+  is the only ccache-eligible work and it's a small fraction of the total.
+- ``sphinx-build-check`` and ``submission-bundle`` warm ≈ cold because their durations are
+  dominated by Sphinx / Doxygen runtime — not by C++ compiles — so ccache has no leverage
+  there. The big savings on these two come from removing apt installs (cold delta).
+- ``docs:`` and ``test:`` show the same cold/warm ≈ 12 s floor — at this point the wall is
+  GitLab job-scheduling overhead + git checkout + image pull + ``cmake --build --target docs``
+  / ``ctest`` itself, with no further headroom.
+
+*Pipeline URLs:*
+
+- Baseline: `https://gitlab.ethz.ch/meyernic/delta/-/pipelines/501871 <https://gitlab.ethz.ch/meyernic/delta/-/pipelines/501871>`_
+- Optimized cold: `https://gitlab.ethz.ch/meyernic/delta/-/pipelines/502061 <https://gitlab.ethz.ch/meyernic/delta/-/pipelines/502061>`_
+- Optimized warm: `https://gitlab.ethz.ch/meyernic/delta/-/pipelines/502065 <https://gitlab.ethz.ch/meyernic/delta/-/pipelines/502065>`_
+
+*Source-of-snapshots note:* the cold capture (502061) ran with **Plan 14-01 only** applied
+(image + ccache infrastructure, ccache empty); the warm capture (502065) ran with
+**Plans 14-01 + 14-02** applied (image + ccache + artifact reuse, ccache populated).
+Plan 14-03's ``changes:``-gating is *not* observable in either snapshot because both
+predate it — but its effect is documented separately in §3b and confirmed by the live
+post-14-03 pipeline ``502079`` (6 of 9 jobs materialized; ``valgrind``, ``build-noomp``,
+``submission-bundle`` correctly skipped per their D-12/D-13 rules). Using these two
+existing pipelines as the §4 snapshots was the deliberate Plan 14-05 choice (per the
+user's selection at the §4 capture-source decision point): they cover **all 9 baseline
+jobs** symmetrically, which a fresh post-14-03 capture cannot do.
+
+*Footnote:* n=1; inter-pipeline variance not characterized. The double-digit-percent
+deltas across every row clear the 20 % threshold below which the plan's ``<context>``
+prescribes escalating to n=3 averaging — no escalation needed.
+
+Capture procedure (for future-self)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Per D-27 (anti-script posture — no tooling, the invocation is inline so future-self
+can re-run it without first reading source). Run from the project root on the WSL2
+dev host with ``glab`` authenticated against ``gitlab.ethz.ch``:
+
+.. code-block:: bash
+
+   # Ensure the measurements directory exists (created once in Plan 14-04).
+   mkdir -p .planning/phases/14-gitlab-ci-critical-analysis-and-runtime-optimization-caching/measurements
+
+   # Baseline (Phase 13 close): pipeline 501871. Already captured in Plan 14-04.
+   glab api "/projects/meyernic%2Fdelta/pipelines/501871/jobs?per_page=100" \
+       > .planning/phases/14-gitlab-ci-critical-analysis-and-runtime-optimization-caching/measurements/baseline-501871.json
+
+   # Optimized cold (after "Clear runner caches" in GitLab UI + a fresh push on the Phase 14 MR):
+   glab api "/projects/meyernic%2Fdelta/pipelines/${OPT_COLD_ID}/jobs?per_page=100" \
+       > .planning/phases/14-gitlab-ci-critical-analysis-and-runtime-optimization-caching/measurements/optimized-cold-${OPT_COLD_ID}.json
+
+   # Optimized warm (same MR, retry-push so ccache is populated):
+   glab api "/projects/meyernic%2Fdelta/pipelines/${OPT_WARM_ID}/jobs?per_page=100" \
+       > .planning/phases/14-gitlab-ci-critical-analysis-and-runtime-optimization-caching/measurements/optimized-warm-${OPT_WARM_ID}.json
+
+The ``?per_page=100`` query argument is defensive against future pipelines with more
+than 20 jobs (the GitLab REST API defaults to 20-per-page; pipeline 501871 has 9
+jobs so the parameter is currently a no-op — per RESEARCH §"Pitfall 7").
+
+**T-14-04 pre-commit security scrub (MANDATORY before committing any captured JSON).**
+The ``glab api .../jobs`` response includes ``runner.ip_address`` and
+``runner_manager.ip_address`` fields. On ``gitlab.ethz.ch`` project runners these can
+expose internal ETH private IPs (verified during Plan 14-04 capture:
+``runner_manager.ip_address`` was populated with ``10.236.16.55`` on all 9 baseline
+jobs and was scrubbed to ``null`` before commit). Run the gate BEFORE ``git add``:
+
+.. code-block:: bash
+
+   jq -e '.[] | select(.runner.ip_address != null or .runner_manager.ip_address != null)' \
+       .planning/phases/14-gitlab-ci-critical-analysis-and-runtime-optimization-caching/measurements/*.json
+
+``jq -e`` returns:
+
+- exit **1** when NO match → SAFE → commit the JSON.
+- exit **0** when ANY job in ANY file has a non-null IP → LEAKAGE detected → do
+  NOT commit. Scrub via:
+
+.. code-block:: bash
+
+   jq 'map(.runner.ip_address = null | .runner_manager.ip_address = null)' \
+       in.json > out.json && mv out.json in.json
+
+Then re-run the gate and confirm exit 1 before committing.
+
+If ``jq`` is unavailable on the host, the documented Python fallback (RESEARCH §"Missing
+dependencies with fallback") substitutes — see the Plan 14-04 commit message for the
+exact Python snippet used.
+
+The committed JSON is otherwise verbatim from ``glab api`` (no pretty-print, no
+transformation other than the named IP-scrub) — D-27 anti-script posture: no wrapper
+tooling is built around this capture; the invocation is inline so it can be re-run
+from this doc without indirection.

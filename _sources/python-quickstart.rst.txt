@@ -1,0 +1,105 @@
+Python Quickstart
+=================
+
+For the C++ CLI quickstart see :doc:`quickstart`.
+
+Install
+-------
+
+Install pydelta in editable mode from a clone. pydelta is not currently
+published to PyPI; install in dev mode from a clone. See
+:doc:`contributing/euler-setup` for HPC variants.
+
+.. code-block:: bash
+
+   python3 -m venv .venv && source .venv/bin/activate
+   pip install --upgrade pip pybind11 scikit-build-core numpy
+   pip install -e . --no-build-isolation
+
+The ``--no-build-isolation`` flag is required so scikit-build-core's
+persistent build cache survives across invocations.
+
+Run M3C2 end-to-end
+-------------------
+
+Generate a synthetic epoch pair with a 10 cm Z-displacement and run the
+full M3C2 pipeline:
+
+.. testcode::
+
+    import numpy as np
+    import pydelta
+
+    rng = np.random.default_rng(42)
+    epoch1 = rng.uniform(0.0, 1.0, size=(1000, 3)).astype(np.float32)
+    epoch2 = epoch1.copy()
+    epoch2[:, 2] += 0.1  # 10 cm Z-displacement
+
+    result = pydelta.run(
+        epoch1, epoch2,
+        normal_scale=0.5,
+        projection_scale=0.2,
+        core_spacing=0.1,
+    )
+    assert result["distance"].shape[0] > 0
+    assert result["distance"].dtype == np.float32
+
+The return value is a ``dict`` mapping six scalar-field names to 1-D float32
+NumPy arrays: ``distance``, ``lod95``, ``significant_change``, ``normal_x``,
+``normal_y``, ``normal_z``.
+
+Reuse a Pipeline across runs
+-----------------------------
+
+When you need to run M3C2 across multiple epoch pairs with the same
+configuration, build a :class:`pydelta.Pipeline` once and call it on each
+pair. :class:`pydelta.Pipeline` takes keyword arguments directly; the
+inputs vary per call.
+
+.. testcode::
+
+    import numpy as np
+    import pydelta
+
+    rng = np.random.default_rng(7)
+    epoch1 = rng.uniform(0.0, 1.0, size=(500, 3)).astype(np.float32)
+
+    pipeline = pydelta.Pipeline(
+        normal_scale=0.5,
+        projection_scale=0.2,
+        neighbourhood=pydelta.Neighbourhood.Cylindrical,
+    )
+
+    for dz in (0.05, 0.10):
+        epoch2 = epoch1.copy()
+        epoch2[:, 2] += dz
+        result = pipeline.run(epoch1, epoch2, core_spacing=0.1)
+        assert result["distance"].dtype == np.float32
+
+To switch neighbourhood strategy mid-experiment, instantiate a fresh
+:class:`pydelta.Pipeline` with
+``neighbourhood=pydelta.Neighbourhood.Spherical``.
+
+Input contract & gotchas
+------------------------
+
+.. note::
+
+   ``pydelta.run`` and ``pydelta.Pipeline.run`` accept ``(N, 3)``
+   C-contiguous NumPy ndarrays only. Three details that trip up new users:
+
+   * **Shape and layout** — pass ``(N, 3)`` not ``(3, N)``; pass
+     C-contiguous (the default for ``rng.uniform(...).astype(...)``) not
+     F-contiguous. The binding raises ``ValueError`` on shape or layout
+     mismatch.
+   * **dtype dispatch** — both ``float32`` and ``float64`` inputs are
+     accepted via a hand-rolled C++ dispatch (NOT ``pybind11/eigen.h``);
+     per Phase 12 D-decision the dispatch lives in the C++ binding, so
+     mixed-dtype inputs are caught at call time and not converted silently.
+     Output arrays are always ``float32``.
+   * **GIL release** — every binding entering ``DeltaPipeline::run()``
+     releases the GIL via ``py::call_guard<py::gil_scoped_release>()``,
+     so Python threading callers (e.g. ``concurrent.futures.ThreadPoolExecutor``)
+     do not serialise on the M3C2 inner loop.
+
+For the full Python API surface see :doc:`api/python`.

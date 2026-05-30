@@ -1,0 +1,220 @@
+Coding Conventions
+==================
+
+These conventions apply to all C++17 code contributed to ``delta_core`` and
+the ``delta`` CLI.
+
+Language Standard
+-----------------
+
+Target C++17.  Use the following features where appropriate:
+
+- Structured bindings: ``for (const auto& [field_name, values] : scalar_fields)``
+- Brace-initialized exceptions: ``throw std::invalid_argument{"message"}``
+- Default member initializers: ``float x{0.0F};``
+
+Do not use ``std::optional``, ``std::variant``, ``if constexpr``, or
+``std::filesystem``; the codebase avoids them.
+
+Header Style
+------------
+
+Use ``#pragma once`` on the first non-comment line of every public header.
+Do not use ``#ifndef`` / ``#define`` / ``#endif`` include guards.
+
+Name public headers ``.hpp`` under ``include/delta/`` and implementation files
+``.cpp`` under ``src/``.  Keep a 1:1 pairing between each header and its
+translation unit (for example, ``src/KDTree.cpp`` ↔ ``include/delta/KDTree.hpp``).
+
+Add every new public header to ``include/delta/Delta.hpp`` (the umbrella
+header).  Clients include either ``"delta/Delta.hpp"`` or the specific header
+they need.
+
+Naming Patterns
+---------------
+
+**Files**
+
+Name headers and sources in ``PascalCase`` matching the primary type they
+define (for example, ``PointCloud.hpp``, ``DeltaPipeline.cpp``, ``KDTree.hpp``).
+Name the umbrella header ``Delta.hpp``.
+
+**Namespaces**
+
+Place all library code in ``namespace delta { ... }``.  Close every namespace
+block with a trailing ``// namespace delta`` comment.  Place file-local helpers
+in an unnamed namespace and close it with ``// namespace``.
+
+**Types**
+
+Use ``PascalCase`` for class names, struct names, and type aliases:
+``PointCloud``, ``DeltaPipeline``, ``NormalEstimator``, ``BoundingBoxFilter``,
+``String``, ``VectorXf``, ``IndexVector``, ``ScalarFieldMap``, ``Vector3f``.
+
+**Functions and methods**
+
+Use ``lowerCamelCase``: ``estimateNormals``, ``computeDistances``,
+``radiusSearch``, ``knnSearch``, ``hasScalarField``, ``addScalarField``.
+Free helpers in unnamed namespaces follow the same convention.
+
+**Variables and parameters**
+
+Use ``lower_snake_case``: ``core_points``, ``normal_scale``, ``point_index``.
+Use descriptive loop-index names (``point_index``, ``index``, ``first``,
+``second``).  Do not use bare ``i`` / ``j``.
+
+**Private data members**
+
+Use ``lower_snake_case`` with a trailing underscore: ``loader_``, ``config_``,
+``cloud_``, ``spacing_``, ``min_corner_``, ``points_``.
+
+**Constants**
+
+Prefix unnamed-namespace constants with ``k`` followed by ``PascalCase``:
+``kDefaultNormal``.  Suffix all ``float`` literals with ``F``: ``1.0F``,
+``0.0F``, ``1.96F``, ``1.0e-6F``.
+
+**Public data members (structs)**
+
+Use ``lower_snake_case`` without a trailing underscore: ``xyz``,
+``scalar_fields``, ``normal_scale``, ``projection_scale``,
+``registration_error``.  Plain coordinate fields use single letters: ``x``,
+``y``, ``z``.
+
+Code Style
+----------
+
+Indent with 4 spaces.  Do not use tabs.
+
+Use K&R / Stroustrup brace style: opening brace on the same line for
+functions, classes, and control statements; also on the same line as the last
+member initializer.
+
+Keep lines well under 120 columns.  Wrap long signatures one parameter per
+line with a four-space continuation indent; closing ``)`` on its own line.
+
+**Initialization**
+
+Use brace initialization as the default for member initializers, locals, and
+exceptions: ``loader_{std::move(loader)}``, ``KDTree index1{epoch1}``,
+``throw std::invalid_argument{"message"}``.  Use parenthesis initialization
+only where braces would change semantics, for example ``std::vector`` sized
+construction: ``VectorXf normal_x(core_points.size(), kDefaultNormal.x)``.
+
+**``const`` and ``noexcept``**
+
+Apply ``const`` to every non-mutating parameter and accessor.  Mark trivial
+accessors ``noexcept``.  Do not mark methods ``noexcept`` when they call
+``.at()`` or throw ``std::invalid_argument``.
+
+**Tooling**
+
+No ``.clang-format`` or ``.clang-tidy`` file exists yet; style is enforced by
+convention and review.  Base any future formatter on Google or LLVM style with
+a 4-space indent.
+
+Import / Include Organization
+------------------------------
+
+Follow this order within every file, with a blank line between each group:
+
+1. The corresponding header for ``.cpp`` files (``#include "delta/Foo.hpp"`` first).
+2. Other project headers via ``"delta/..."`` in alphabetical order.
+3. C++ standard library headers in ``<...>`` angle brackets, alphabetical order.
+
+Use double quotes with the ``delta/`` prefix for project headers:
+``#include "delta/PointCloud.hpp"``.  Use angle brackets for standard headers:
+``#include <vector>``.
+
+Error Handling
+--------------
+
+Use exceptions.  Never return error codes.
+
+- Throw ``std::invalid_argument`` for invalid arguments at construction or call
+  sites (null loader, non-positive spacing, scalar-field size mismatch).
+- Throw ``std::out_of_range`` for index errors.  Use ``.at()`` instead of
+  ``operator[]`` when bounds are not pre-validated.
+- Throw ``std::runtime_error`` for I/O failures; include the file path or line
+  number in the message.
+- In the CLI entry point only, catch ``std::exception``, write to ``std::cerr``,
+  and return ``EXIT_FAILURE``.
+
+Write messages in lowercase without trailing punctuation.  Embed the offending
+value where useful: ``"failed to open point cloud file for reading: " + path``.
+
+Logging
+-------
+
+Do not write to ``std::cout`` or ``std::cerr`` inside library code.  Propagate
+errors via exceptions; the CLI is the only place that converts them to output.
+There is no logging dependency.
+
+Comments
+--------
+
+Document every public type and method with a Doxygen ``/** @brief ... */``
+block.  Use ``@brief`` for the one-line summary and ``@note`` to flag
+placeholder status.  Keep implementation files free of inline comments; let
+naming carry the meaning.
+
+Close every namespace with ``// namespace <name>`` or ``// namespace``
+(for unnamed namespaces).  This is mandatory in every new file.
+
+Function Design
+---------------
+
+Keep functions small and single-purpose (typically under 30 lines).
+
+**Parameters**
+
+- Read-only inputs: ``const T&``.
+- In-place mutation: non-const reference.
+- Owning resources crossing boundaries: ``std::shared_ptr<PointCloudLoader>``.
+- Small POD config structs: pass by value.
+- Multi-line signatures: one parameter per line, four-space continuation indent,
+  closing ``)`` on its own line.
+
+**Return values**
+
+Return by value; rely on RVO / move semantics.  Do not use out-parameters for
+return data; reserve mutating-reference parameters for in-place enrichment of
+``PointCloud`` scalar fields.  Mark trivial accessors ``const noexcept`` and
+return by ``const&`` when the member outlives the call.
+
+**Operator overloads**
+
+Provide ``Vec3`` arithmetic as free functions in ``namespace delta``, not
+member operators.  Provide indexed access via member ``operator[]`` / ``col()``
+with ``const`` and non-``const`` overloads.
+
+Module / Class Design
+----------------------
+
+**Polymorphism**
+
+Define abstract interfaces with a ``virtual ~Base() = default;`` destructor and
+pure-virtual operations.  Mark concrete implementations ``final`` and use
+``override`` on every overriding method.
+
+**Constructors**
+
+Mark every single-argument constructor ``explicit`` to prevent implicit
+conversion.  Spell defaulted constructors as ``= default;`` rather than leaving
+them implicit.
+
+**Encapsulation**
+
+Keep state ``private`` in classes with invariants; expose ``const``-qualified
+accessors.  Value containers such as ``PointCloud`` may expose public members,
+but mutations must go through ``addPoint`` / ``addScalarField`` to preserve the
+size invariant.
+
+**Umbrella header**
+
+Add every new public module to ``include/delta/Delta.hpp``.
+
+**File-local helpers**
+
+Place internal helpers in an unnamed namespace at the top of the ``.cpp`` file.
+Do not expose them in any header.

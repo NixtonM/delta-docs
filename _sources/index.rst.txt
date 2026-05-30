@@ -1,0 +1,58 @@
+DELTA — Deformation from Laser Scanning Terrain Analysis
+========================================================
+
+DELTA is a C++17 implementation of the M3C2 (Multiscale Model to Model Cloud
+Comparison) algorithm for point-cloud change detection. It ingests two
+co-registered point-cloud epochs, produces per-core-point signed distances with
+uncertainty, and runs in parallel on CPU (OpenMP).
+
+This site documents the C++ public API, the M3C2 algorithm as implemented,
+and the synthetic-data validation results.
+
+.. note::
+
+   This Sphinx site is published in two places:
+
+   * Live mirror: https://nixtonm.github.io/delta-docs/ — best-effort; may lag
+     the canonical artifact by one or more ``main`` pipelines.
+   * Canonical artifact: ``glab job artifact main pages`` from a green ``main``
+     pipeline on https://gitlab.ethz.ch/meyernic/delta.
+
+   If the mirror and artifact disagree, the artifact is authoritative.
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Getting Started
+
+   getting_started
+   quickstart
+   python-quickstart
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Design & Algorithm
+
+   description
+   architecture
+   algorithm
+   results
+   joss
+
+.. toctree::
+   :maxdepth: 2
+   :caption: API Reference
+
+   api/cpp
+   api/python
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Contributor Guide
+
+   contributing/index
+
+Indices and Tables
+------------------
+
+* :ref:`genindex`
+* :ref:`search`

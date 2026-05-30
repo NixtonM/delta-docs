@@ -1,0 +1,670 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="./">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="M3C2 Algorithm Summary" href="algorithm.html"><link rel="prev" title="Developer Description" href="description.html">
+        <link rel="canonical" href="https://gitlab.ethz.ch/meyernic/delta/architecture.html">
+
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+        <title>Developer Architecture - DELTA 1.3.0</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">DELTA 1.3.0</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  
+  <span class="sidebar-brand-text">DELTA 1.3.0</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-quickstart.html">Python Quickstart</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Design &amp; Algorithm</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="description.html">Developer Description</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Developer Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="algorithm.html">M3C2 Algorithm Summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="results.html">Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="joss.html">DELTA — M3C2 for research-extensible point-cloud change detection</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="api/cpp.html">C++ API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/python.html">Python API Reference</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributor Guide</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="contributing/index.html">Contributor Guide</a><input aria-label="Toggle navigation of Contributor Guide" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="contributing/project-planning.html">How This Project Is Planned</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/branching.html">Branching Strategy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/pr-conventions.html">Merge Request Conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/conventions.html">Coding Conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/euler-setup.html">Building on Euler</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/ci-local.html">Running CI Locally</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/ci-architecture.html">CI Pipeline Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/releasing.html">Releasing a Milestone</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/dockerfile-regen.html">Regenerating the CI Image</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="_sources/architecture.rst.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="developer-architecture">
+<h1>Developer Architecture<a class="headerlink" href="#developer-architecture" title="Link to this heading">¶</a></h1>
+<p>The implementation follows the structure laid out in <a class="reference internal" href="description.html"><span class="doc">Developer Description</span></a>.</p>
+<section id="main-components">
+<h2>Main Components<a class="headerlink" href="#main-components" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">PointCloud</span></code> is the central data model. It stores 3D coordinates in a
+<code class="docutils literal notranslate"><span class="pre">Matrix3Xf</span></code>-style column container and stores derived values such as normals,
+distances, LoD, and significance masks in named scalar fields.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Vec3</span></code> and <code class="docutils literal notranslate"><span class="pre">Matrix3Xf</span></code> are project-local lightweight placeholder types
+declared in <code class="docutils literal notranslate"><span class="pre">include/delta/Types.hpp</span></code>, not Eigen types. They exist so the
+public skeleton compiles in a stock C++17 toolchain; the production numerical
+work delegates to Eigen at the implementation-file boundary (PCA in
+<code class="docutils literal notranslate"><span class="pre">NormalEstimator</span></code> uses <code class="docutils literal notranslate"><span class="pre">Eigen::SelfAdjointEigenSolver</span></code>, the
+<code class="docutils literal notranslate"><span class="pre">BoundingBoxFilter</span></code> corners are spelled as <code class="docutils literal notranslate"><span class="pre">Eigen::Vector3f</span></code>). See
+<code class="docutils literal notranslate"><span class="pre">include/delta/Types.hpp</span></code> for the placeholder type definitions and their
+documented Eigen replacement intent.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PointCloudLoader</span></code> and <code class="docutils literal notranslate"><span class="pre">PointCloudWriter</span></code> define adapter interfaces for file
+formats. Four concrete adapters ship: <code class="docutils literal notranslate"><span class="pre">XyzLoader</span></code> and <code class="docutils literal notranslate"><span class="pre">XyzWriter</span></code> handle the
+ASCII whitespace-separated XYZ format with a header-aware scalar-field
+round-trip, and <code class="docutils literal notranslate"><span class="pre">LasLoader</span></code> and <code class="docutils literal notranslate"><span class="pre">LasWriter</span></code> provide LAS/LAZ I/O backed by
+vendored LASlib (PDRF-6, extra-bytes round-trip, LAZ codec via path-extension
+dispatch). The free functions <code class="docutils literal notranslate"><span class="pre">makeLoaderForPath</span></code> and <code class="docutils literal notranslate"><span class="pre">makeWriterForPath</span></code>
+select the concrete adapter from a path’s case-insensitive extension.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PointCloudFilter</span></code> defines core-point selection. <code class="docutils literal notranslate"><span class="pre">SpatialSubsamplingFilter</span></code>
+keeps one representative point per grid cell, and <code class="docutils literal notranslate"><span class="pre">BoundingBoxFilter</span></code> clips a
+cloud to an axis-aligned region.</p>
+<p><code class="docutils literal notranslate"><span class="pre">KDTree</span></code> is a neighbour-search facade. It is a nanoflann-backed PIMPL exposing
+the <code class="docutils literal notranslate"><span class="pre">radiusSearch</span></code> and <code class="docutils literal notranslate"><span class="pre">knnSearch</span></code> API; the underlying
+<code class="docutils literal notranslate"><span class="pre">KDTreeSingleIndexAdaptor</span></code> provides logarithmic-cost queries.</p>
+<p><code class="docutils literal notranslate"><span class="pre">NormalEstimator</span></code>, <code class="docutils literal notranslate"><span class="pre">DistanceCalculator</span></code>, and <code class="docutils literal notranslate"><span class="pre">UncertaintyEstimator</span></code> own the
+computational stages. <code class="docutils literal notranslate"><span class="pre">NormalEstimator</span></code> derives per-core-point surface
+normals via PCA on the centred covariance matrix using
+<code class="docutils literal notranslate"><span class="pre">Eigen::SelfAdjointEigenSolver</span></code>. <code class="docutils literal notranslate"><span class="pre">DistanceCalculator</span></code> projects neighbour
+sets from both epochs onto each normal and emits the signed mean-projection
+distance. <code class="docutils literal notranslate"><span class="pre">UncertaintyEstimator</span></code> derives the 95 % Level of Detection
+(<code class="docutils literal notranslate"><span class="pre">lod95</span></code>) and the <code class="docutils literal notranslate"><span class="pre">significant_change</span></code> mask from shared roughness terms.
+All three add scalar fields to the core-point cloud instead of changing the
+original epoch clouds.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Neighbourhood</span></code> is a runtime-selectable enum (<code class="docutils literal notranslate"><span class="pre">Cylindrical</span></code> /
+<code class="docutils literal notranslate"><span class="pre">Spherical</span></code>); <code class="docutils literal notranslate"><span class="pre">CylindricalNeighbourhood</span></code> and <code class="docutils literal notranslate"><span class="pre">SphericalNeighbourhood</span></code> are
+the two corresponding stateless strategy structs. The cylindrical variant
+implements strict M3C2 neighbour selection via an over-query radius search plus
+an axial-distance filter along the local normal; the spherical variant skips
+the axial filter and returns the radius-search result verbatim. Strategy
+dispatch is templated (zero-overhead) in the inner loops; the runtime selection
+happens once per pipeline run.</p>
+<p><code class="docutils literal notranslate"><span class="pre">DeltaPipeline</span></code> composes the workflow: load or receive two epochs, derive core
+points, build spatial indices, estimate normals, compute signed distances,
+estimate LoD, and optionally write the result.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Progress</span></code> is the per-pipeline-stage callback channel introduced in v1.x.
+<code class="docutils literal notranslate"><span class="pre">ProgressStage</span></code> enumerates the eight stages (<code class="docutils literal notranslate"><span class="pre">CorePointSelection</span></code>,
+<code class="docutils literal notranslate"><span class="pre">BuildIndex</span></code> / <code class="docutils literal notranslate"><span class="pre">BuildIndex1</span></code> / <code class="docutils literal notranslate"><span class="pre">BuildIndex2</span></code>, <code class="docutils literal notranslate"><span class="pre">EstimateNormals</span></code>,
+<code class="docutils literal notranslate"><span class="pre">NeighbourSearch</span></code>, <code class="docutils literal notranslate"><span class="pre">ComputeDistances</span></code>, <code class="docutils literal notranslate"><span class="pre">EstimateUncertainty</span></code>);
+<code class="docutils literal notranslate"><span class="pre">ProgressPhase</span></code> marks Begin/End; <code class="docutils literal notranslate"><span class="pre">ProgressEvent</span></code> packages stage + phase +
+an optional count payload. <code class="docutils literal notranslate"><span class="pre">ProgressReporter</span></code> is a
+<code class="docutils literal notranslate"><span class="pre">std::function&lt;void(const</span> <span class="pre">ProgressEvent&amp;)&gt;</span></code> the caller supplies to
+<code class="docutils literal notranslate"><span class="pre">DeltaPipeline</span></code>; a default-constructed (empty) reporter is a no-op. Timing
+lives at the CLI sink in <code class="docutils literal notranslate"><span class="pre">src/main.cpp</span></code> so that the library stays
+chrono-free.</p>
+<p>All library code lives in <code class="docutils literal notranslate"><span class="pre">namespace</span> <span class="pre">delta</span> <span class="pre">{</span> <span class="pre">...</span> <span class="pre">}</span></code> per the project’s
+convention; file-local helpers live in unnamed namespaces in the corresponding
+<code class="docutils literal notranslate"><span class="pre">.cpp</span></code>.</p>
+</section>
+<section id="design-choices">
+<h2>Design Choices<a class="headerlink" href="#design-choices" title="Link to this heading">¶</a></h2>
+<p>The first design choice is to keep data ownership simple. <code class="docutils literal notranslate"><span class="pre">PointCloud</span></code> owns its
+coordinates and scalar fields, while indices and estimators borrow read-only
+cloud references during a pipeline run.</p>
+<p>The second design choice is adapter isolation. File I/O and neighbour indexing
+sit behind small interfaces: concrete LAS/LAZ adapters (LASlib-backed) and ASCII
+XYZ adapters live behind <code class="docutils literal notranslate"><span class="pre">PointCloudLoader</span></code> / <code class="docutils literal notranslate"><span class="pre">PointCloudWriter</span></code>, and
+nanoflann-backed indexing lives behind the <code class="docutils literal notranslate"><span class="pre">KDTree</span></code> facade. The pipeline
+composes these interfaces without depending on the concrete backends.</p>
+<p>The third design choice is scalar-field extensibility. The pipeline can attach
+new derived products by name, which matches common point-cloud tools and makes
+the output catalogue easy to inspect in Doxygen.</p>
+</section>
+<section id="uml-overview">
+<h2>UML Overview<a class="headerlink" href="#uml-overview" title="Link to this heading">¶</a></h2>
+<p>The UML diagram below is rendered from PlantUML source committed at
+<code class="docutils literal notranslate"><span class="pre">docs/assets/delta_uml.puml</span></code>. The CI <code class="docutils literal notranslate"><span class="pre">verify-uml:</span></code> job re-renders the
+source and diffs against the committed SVG; drift fails the gate (see
+<a class="reference internal" href="contributing/dockerfile-regen.html"><span class="doc">Regenerating the CI Image</span></a> for the CI image regen procedure).</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>@startuml
+&#39; Gated by scripts/verify_uml.sh — re-render docs/assets/delta_uml.svg after any edit.
+&#39; Canonical re-render command and image-tag context: see the script header.
+top to bottom direction
+
+skinparam linetype ortho
+skinparam wrapWidth 500
+skinparam maxMessageSize 500
+
+title DELTA - Deformation from Laser Scanning Terrain Analysis
+
+package &quot;DELTA&quot; {
+
+  class PointCloud {
+    + xyz : Matrix3Xf
+    + scalar_fields : ScalarFieldMap
+    + size() : std::size_t
+    + hasScalarField(name : String) : bool
+    + addScalarField(name : String, values : VectorXf) : void
+    + getScalarField(name : String) : VectorXf&amp;
+    + getScalarField(name : String) const : const VectorXf&amp;
+  }
+
+  abstract class PointCloudLoader {
+    + load(path : String) : PointCloud
+  }
+
+  class XyzLoader &lt;&lt;adapter&gt;&gt; {
+    + load(path : String) : PointCloud
+  }
+
+  class LasLoader &lt;&lt;adapter&gt;&gt; {
+    + load(path : String) : PointCloud
+  }
+
+  abstract class PointCloudWriter {
+    + write(path : String, cloud : PointCloud) : void
+  }
+
+  class XyzWriter &lt;&lt;adapter&gt;&gt; {
+    + write(path : String, cloud : PointCloud) : void
+  }
+
+  class LasWriter &lt;&lt;adapter&gt;&gt; {
+    + write(path : String, cloud : PointCloud) : void
+  }
+
+  abstract class PointCloudFilter {
+    + filter(input : PointCloud) : PointCloud
+  }
+
+  class SpatialSubsamplingFilter {
+    + SpatialSubsamplingFilter(spacing : float)
+    + filter(input : PointCloud) : PointCloud
+  }
+
+  class BoundingBoxFilter {
+    - min_corner : Eigen::Vector3f
+    - max_corner : Eigen::Vector3f
+    + BoundingBoxFilter(min_corner : Eigen::Vector3f, max_corner : Eigen::Vector3f)
+    + filter(input : PointCloud) : PointCloud
+  }
+
+  class KDTree {
+    + KDTree(cloud : PointCloud)
+    + radiusSearch(query_point : Vec3, radius : float) : IndexVector
+    + knnSearch(query_point : Vec3, k : std::size_t) : IndexVector
+  }
+
+  class NormalEstimator {
+    + estimateNormals(surface : PointCloud, core_points : PointCloud, surface_index : KDTree, normal_scale : float) : void
+  }
+
+  class DistanceCalculator {
+    + computeDistances(epoch1 : PointCloud, epoch2 : PointCloud, core_points : PointCloud, index1 : KDTree, index2 : KDTree, normal_scale : float, projection_scale : float) : void
+  }
+
+  class UncertaintyEstimator {
+    + computeLoD(epoch1 : PointCloud, epoch2 : PointCloud, core_points : PointCloud, index1 : KDTree, index2 : KDTree, registration_error : float, projection_scale : float) : void
+  }
+
+  enum Neighbourhood {
+    Cylindrical
+    Spherical
+  }
+
+  class CylindricalNeighbourhood &lt;&lt;strategy&gt;&gt; {
+    + query(...) : IndexVector
+  }
+
+  class SphericalNeighbourhood &lt;&lt;strategy&gt;&gt; {
+    + query(...) : IndexVector
+  }
+
+  class DeltaPipeline {
+    + run(epoch1_path : String, epoch2_path : String, core_filter : PointCloudFilter) : PointCloud
+    + run(epoch1_path : String, epoch2_path : String, core_points : PointCloud) : PointCloud
+    + run(epoch1 : PointCloud, epoch2 : PointCloud, core_filter : PointCloudFilter) : PointCloud
+    + run(epoch1 : PointCloud, epoch2 : PointCloud, core_points : PointCloud) : PointCloud
+    + runAndWrite(epoch1_path : String, epoch2_path : String, core_filter : PointCloudFilter, writer : PointCloudWriter, output_path : String) : void
+    + runAndWrite(epoch1_path : String, epoch2_path : String, core_points : PointCloud, writer : PointCloudWriter, output_path : String) : void
+  }
+
+  &#39; Project-local lightweight placeholders (NOT Eigen types); see include/delta/Types.hpp
+  class Vec3 &lt;&lt;placeholder&gt;&gt; {
+    + x : float
+    + y : float
+    + z : float
+    + operator[](index : size_t) : float&amp;
+  }
+
+  class Matrix3Xf &lt;&lt;placeholder&gt;&gt; {
+    + cols() : size_t
+    + col(index : size_t) : Vec3&amp;
+    + push_back(point : Vec3) : void
+  }
+
+  class VectorXf &lt;&lt;placeholder&gt;&gt;
+
+  &#39; Phase 19 callback channel (per-pipeline-stage progress reporting)
+  enum ProgressStage {
+    CorePointSelection
+    BuildIndex
+    EstimateNormals
+    NeighbourSearch
+    ComputeDistances
+    EstimateUncertainty
+    BuildIndex1
+    BuildIndex2
+  }
+
+  enum ProgressPhase {
+    Begin
+    End
+  }
+
+  class ProgressEvent {
+    + stage : ProgressStage
+    + phase : ProgressPhase
+    + count : size_t
+  }
+
+  class ProgressReporter &lt;&lt;callback&gt;&gt; {
+    &#39; using ProgressReporter = std::function&lt;void(const ProgressEvent&amp;)&gt;
+  }
+}
+
+package &quot;nanoflann&quot; {
+  class KDTreeSingleIndexAdaptor
+}
+
+package &quot;LASlib&quot; {
+  class LASreader
+  class LASwriter
+  class LASpoint
+}
+
+package &quot;CLI11&quot; {
+  class App
+}
+
+class String
+class ScalarFieldMap
+class IndexVector
+
+PointCloudLoader &lt;|-- XyzLoader
+PointCloudLoader &lt;|-- LasLoader
+PointCloudWriter &lt;|-- XyzWriter
+PointCloudWriter &lt;|-- LasWriter
+PointCloudFilter &lt;|-- SpatialSubsamplingFilter
+PointCloudFilter &lt;|-- BoundingBoxFilter
+
+PointCloud ..&gt; Matrix3Xf
+PointCloud ..&gt; VectorXf
+PointCloud ..&gt; ScalarFieldMap
+
+XyzLoader ..&gt; PointCloud : creates
+XyzWriter ..&gt; PointCloud : serializes
+
+LasLoader ..&gt; PointCloud : creates
+LasLoader ..&gt; LASreader : uses
+LasLoader ..&gt; LASpoint : maps from
+
+LasWriter ..&gt; PointCloud : serializes
+LasWriter ..&gt; LASwriter : uses
+LasWriter ..&gt; LASpoint : maps to
+
+KDTree ..&gt; PointCloud : indexes
+KDTree ..&gt; KDTreeSingleIndexAdaptor : uses
+KDTree ..&gt; Vec3
+KDTree ..&gt; IndexVector
+
+NormalEstimator ..&gt; PointCloud
+NormalEstimator ..&gt; KDTree
+NormalEstimator ..&gt; Matrix3Xf : PCA (Eigen::SelfAdjointEigenSolver)
+
+DistanceCalculator ..&gt; PointCloud
+DistanceCalculator ..&gt; KDTree
+DistanceCalculator ..&gt; CylindricalNeighbourhood : strategy
+DistanceCalculator ..&gt; SphericalNeighbourhood : strategy
+
+UncertaintyEstimator ..&gt; PointCloud
+UncertaintyEstimator ..&gt; KDTree
+
+DeltaPipeline ..&gt; PointCloudLoader : uses
+DeltaPipeline ..&gt; PointCloudFilter : uses
+DeltaPipeline ..&gt; PointCloudWriter : uses
+DeltaPipeline ..&gt; KDTree : builds
+DeltaPipeline ..&gt; NormalEstimator : uses
+DeltaPipeline ..&gt; DistanceCalculator : uses
+DeltaPipeline ..&gt; UncertaintyEstimator : uses
+DeltaPipeline ..&gt; Neighbourhood : selects
+
+DeltaPipeline ..&gt; ProgressReporter : invokes
+ProgressReporter ..&gt; ProgressEvent : delivers
+ProgressEvent ..&gt; ProgressStage
+ProgressEvent ..&gt; ProgressPhase
+@enduml
+</pre></div>
+</div>
+<a class="reference internal image-reference" href="_images/delta_uml.svg"><img alt="DELTA v1.x UML architecture diagram" src="_images/delta_uml.svg" style="width: 100%;" />
+</a>
+</section>
+<section id="doxygen-catalogue">
+<h2>Doxygen Catalogue<a class="headerlink" href="#doxygen-catalogue" title="Link to this heading">¶</a></h2>
+<p>The software catalogue is configured by <code class="docutils literal notranslate"><span class="pre">Doxyfile.in</span></code> (a CMake template that
+substitutes <code class="docutils literal notranslate"><span class="pre">&#64;PROJECT_VERSION&#64;</span></code> at configure time into <code class="docutils literal notranslate"><span class="pre">build/Doxyfile</span></code>).
+It extracts the public classes, class relationships, inheritance diagrams, and
+the catalogue overview from <code class="docutils literal notranslate"><span class="pre">docs/doxygen/mainpage.dox</span></code>.</p>
+<p>Generate it after configuring CMake with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>cmake<span class="w"> </span>-B<span class="w"> </span>build
+cmake<span class="w"> </span>--build<span class="w"> </span>build<span class="w"> </span>--target<span class="w"> </span>docs
+</pre></div>
+</div>
+<p>Generated HTML is written to <code class="docutils literal notranslate"><span class="pre">docs/api/html</span></code>. Invoking <code class="docutils literal notranslate"><span class="pre">doxygen</span> <span class="pre">Doxyfile</span></code>
+directly is unsupported because <code class="docutils literal notranslate"><span class="pre">Doxyfile.in</span></code> requires CMake substitution.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The v0.2 design-stage architecture is archived verbatim at
+<code class="docutils literal notranslate"><span class="pre">docs/manual/_archive/v0.2/architecture.rst</span></code> for historical /
+design-vs-implementation contrast. Use <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">log</span> <span class="pre">--follow</span></code> to surface
+pre-archive history.</p>
+</div>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="algorithm.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">M3C2 Algorithm Summary</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="description.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Developer Description</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Developer Architecture</a><ul>
+<li><a class="reference internal" href="#main-components">Main Components</a></li>
+<li><a class="reference internal" href="#design-choices">Design Choices</a></li>
+<li><a class="reference internal" href="#uml-overview">UML Overview</a></li>
+<li><a class="reference internal" href="#doxygen-catalogue">Doxygen Catalogue</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="_static/documentation_options.js?v=1f29e9d3"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

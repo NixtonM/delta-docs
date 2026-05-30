@@ -1,0 +1,66 @@
+Running CI Locally
+==================
+
+Running CI jobs locally gives fast feedback before pushing, helps debug a flaky
+CI job without the round-trip wait, and shows exactly what the pipeline does under
+the hood. The canonical surface is ``.gitlab-ci.yml``; these recipes are local
+equivalents, not replacements, for the jobs defined there.
+
+Spawning a pipeline from the command line
+-----------------------------------------
+
+``glab ci run`` spawns a fresh pipeline on the current branch without needing to
+push a new commit. ``glab`` must be authenticated against ``gitlab.ethz.ch``
+before use.
+
+.. code-block:: bash
+
+   glab ci run -b <branch>
+
+On this project, pushes to ``gsd-integration`` alone do not start a pipeline —
+only MR events and pushes to ``main`` trigger CI (see the branching strategy for
+details). Use ``glab ci run`` to spawn a non-MR pipeline without an extra commit.
+
+Running the valgrind job locally
+--------------------------------
+
+Reproduce the ``valgrind:`` CI gate locally. Running valgrind locally is
+significantly faster than waiting for the CI valgrind job to schedule on the
+shared runner pool.
+
+.. code-block:: bash
+
+   cmake -B build-valgrind -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDELTA_BUILD_TESTS=ON -DDELTA_BUILD_CLI=OFF -DDELTA_BUILD_PYTHON=OFF && cmake --build build-valgrind --parallel && OMP_NUM_THREADS=1 ctest --test-dir build-valgrind -j1 -T memcheck --output-on-failure --overwrite MemoryCheckCommand=$(which valgrind) --overwrite MemoryCheckSuppressionFile=$(pwd)/.ci/valgrind.supp --overwrite MemoryCheckCommandOptions="--error-exitcode=1 --leak-check=full"
+
+Exit code 0 means clean; per-test memcheck output is recorded under
+``build-valgrind/Testing/Temporary/MemoryChecker.*.log``.
+
+Building the documentation locally
+----------------------------------
+
+Reproduce the ``pages:`` CI job locally. The target runs Sphinx with ``-W
+--keep-going``, so every warning becomes an error — the same gate the CI job
+enforces.
+
+.. code-block:: bash
+
+   cmake --build build --target sphinx-docs
+
+This recipe assumes the pydelta dev install described in ``README.md`` is in
+place; if the import fails, see the README section on Sphinx local builds.
+
+Installing pydelta for development
+----------------------------------
+
+Install the ``pydelta`` Python bindings in editable mode so changes to the C++
+source are picked up on the next ``import pydelta`` without a full reinstall.
+
+.. code-block:: bash
+
+   pip install -e . --no-build-isolation
+
+The ``--no-build-isolation`` flag is required so scikit-build-core's persistent
+``build/python-dev/`` CMake cache survives across invocations; without it every
+rebuild discards the cache and recompiles from scratch using the system CMake and
+the Euler or local module set. See the ``README.md`` Python development setup
+section for the full one-time setup sequence.

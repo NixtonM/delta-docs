@@ -1,0 +1,153 @@
+Releasing a Milestone
+=====================
+
+This page is the canonical operational procedure for closing a GSD milestone
+and producing the matching course-required release. It runs at milestone close
+— after every phase has merged into ``gsd-integration`` and the milestone MR
+has merged into ``main`` — and is executed by the developer driving
+``/gsd:complete-milestone`` and the follow-on ``vX.Y`` (e.g. ``v0.3``) course
+tag. The five steps below are linked from the ``CHANGELOG.md`` preamble, which
+closes the cross-reference loop: the preamble names the procedure, this page
+**is** the procedure. Step 1 and Step 2 below directly prevent the regression
+that allowed v1.2 to ship with ``CMakeLists.txt`` ``VERSION = 1.1.0`` and no
+``## [v1.2]`` CHANGELOG section.
+
+Ship Procedure
+--------------
+
+Follow the five steps below at milestone close. Each step shows the exact
+edit or command, then explains the failure mode it prevents.
+
+#. **Bump the project version in CMakeLists.txt.**
+
+   .. code-block:: cmake
+
+      project(DELTA
+          VERSION X.Y.Z          # bump here — single source of truth
+          DESCRIPTION "Deformation from Laser Scanning Terrain Analysis"
+          LANGUAGES CXX
+      )
+
+   ``VERSION`` is the single project version source. The next
+   ``cmake -B build`` regenerates ``Doxyfile`` (``PROJECT_NUMBER``),
+   ``build/docs/sphinx/conf.py`` (``release`` / ``version`` / ``html_title``),
+   and ``python/pydelta/__init__.py`` (``__version__``) via
+   ``configure_file``. Without this bump every downstream documentation
+   surface — Doxygen, Sphinx, ``import pydelta; pydelta.__version__`` —
+   silently renders the previous milestone's version; this is the failure
+   mode the v1.2 ship incident exposed. The regenerated
+   ``python/pydelta/__init__.py`` must be committed alongside
+   ``CMakeLists.txt`` because Python packaging consumes it before
+   ``cmake -B build`` runs in CI.
+
+#. **Add the** ``## [vX.Y]`` **section to CHANGELOG.md.**
+
+   .. code-block:: text
+
+      ## [Unreleased]
+
+      ## [vX.Y] - YYYY-MM-DD
+
+      <one-line milestone framing>
+
+      ### Added
+      - ...
+
+   Rename the existing ``## [Unreleased]`` heading to
+   ``## [vX.Y] - YYYY-MM-DD`` with the milestone ISO close-date, then insert
+   a fresh empty ``## [Unreleased]`` block above it (the ritual described in
+   the CHANGELOG preamble). Phase-narrative bullets are sourced from
+   ``.planning/MILESTONES.md`` and ``.planning/RETROSPECTIVE.md``; per-REQ
+   traceability stays in ``.planning/milestones/vX.Y-REQUIREMENTS.md`` and is
+   **not** duplicated here. The ``## [vX.Y]`` heading is what
+   ``scripts/check_release_consistency.sh`` (Step 3) greps for — a missing
+   section is exactly the regression the v1.2 ship incident produced.
+
+#. **Run** ``scripts/check_release_consistency.sh`` **from repo root.**
+
+   .. code-block:: bash
+
+      bash scripts/check_release_consistency.sh
+
+   The script asserts that ``CMakeLists.txt`` ``VERSION`` matches a
+   ``## [vX.Y]`` heading in ``CHANGELOG.md`` and that the three
+   ``@PROJECT_VERSION@`` cascade templates
+   (``python/pydelta/__init__.py.in``, ``Doxyfile.in``,
+   ``docs/sphinx/conf.py.in``) still contain the literal
+   ``@PROJECT_VERSION@`` token. If the script exits non-zero, the diagnostic
+   names both the file with the wrong or missing data and the file it was
+   checked against — fix the named file, then re-run. Do **not** bypass the
+   local check by relying on CI: the CI ``check-release-consistency:`` job
+   (see :doc:`ci-architecture`) is defense-in-depth for the case where the
+   local check was skipped, not a substitute. The script is strict by design
+   and will exit non-zero mid-milestone when ``[Unreleased]`` has not yet
+   been renamed; this is correct, because the CI rules scope it to
+   MR-to-``main`` and ``main``-push only.
+
+#. **Tag the release and push the tag (one atomic command).**
+
+   .. code-block:: bash
+
+      git tag -a vX.Y -m "vX.Y \-\- <one-line goal>" && \
+          git push origin vX.Y
+
+   The ``&&`` between ``git tag -a`` and ``git push origin`` is
+   load-bearing. The GitLab-observable timestamp for a tag is the **push**
+   timestamp, not the local tag-object timestamp, so separating tag creation
+   from the push can shift the visible timestamp past a course deadline
+   (2026-06-01 for ``v0.3``). Only run this step **after** the milestone MR
+   has merged to ``main`` and the post-merge ``main`` pipeline has gone
+   green — the sequencing constraint inherited from the course-release
+   requirements. The ``-a`` (annotated) flag is required: lightweight tags
+   carry no message and no author, and do not satisfy the rubric for a
+   course-deliverable snapshot. The tag scheme is ``vX.Y`` for course
+   releases (``v0.1``, ``v0.2``, ``v0.3``) — distinct from the GSD milestone
+   IDs ``v1.x`` that anchor ``CHANGELOG.md`` sections (the dual-versioning
+   scheme is named in the CHANGELOG preamble).
+
+#. **Publish the GitLab release with both rendered doc surfaces attached.**
+
+   .. code-block:: bash
+
+      # Identify the post-merge main pipeline that produced the artifacts
+      PIPELINE_ID=$(glab ci status --branch main --output json \
+          | python3 -c 'import json,sys; print(json.load(sys.stdin)["pipeline"]["id"])')
+
+      # Confirm the post-merge pipeline is success before fetching artifacts
+      STATUS=$(glab ci status --branch main --output json \
+          | python3 -c 'import json,sys; print(json.load(sys.stdin)["pipeline"]["status"])')
+      test "$STATUS" = success
+
+      # Fetch both rendered doc surfaces (use glab job artifact — the glab ci subcommand is deprecated)
+      mkdir -p /tmp/vX.Y-artifacts && cd /tmp/vX.Y-artifacts
+      glab job artifact main submission-bundle   # downloads docs/api/html/
+      glab job artifact main pages               # downloads public/
+      zip -r delta-vX.Y-doxygen-api.zip docs/api/html
+      zip -r delta-vX.Y-sphinx-docs.zip public
+
+      # Extract the [vX.Y] CHANGELOG section into a notes file
+      awk '/^## \[vX.Y\]/{flag=1; next} /^## \[/{flag=0} flag' \
+          /scratch/60_delta/CHANGELOG.md > /tmp/vX.Y-release-notes.md
+
+      glab release create vX.Y \
+          --name "vX.Y \-\- <one-line goal>" \
+          --notes-file /tmp/vX.Y-release-notes.md \
+          delta-vX.Y-doxygen-api.zip delta-vX.Y-sphinx-docs.zip
+
+   Both rendered surfaces are frozen at the tag SHA — graders pulling the
+   release tab get the full Doxygen API reference AND the full Sphinx
+   narrative site (description, architecture, getting_started, results,
+   joss, contributing) without chasing live URLs. Installed ``glab`` 1.97.0
+   does not support extracting release notes from a changelog file via a
+   flag, so the awk extract above is the canonical path; ``--notes-file``
+   (``-F``) also accepts ``-`` for stdin if piping is preferred over a temp
+   file. ``glab job artifact <refName> <jobName>`` downloads the
+   most-recent-successful pipeline's artifact on the given ref — the
+   explicit pipeline-ID lookup at the top of the block is belt-and-braces
+   evidence for the operator log, not strictly required for the artifact
+   fetch itself. The ``submission-bundle:`` artifact has a 1-week expiry per
+   ``.gitlab-ci.yml``, so this step must run within 7 days of the
+   post-merge ``main`` pipeline; if it slips, push an empty commit to
+   ``main`` to re-trigger and re-stamp the expiry. After publishing, record
+   the release URL in ``.planning/MILESTONES.md`` so the milestone narrative
+   carries the canonical link.

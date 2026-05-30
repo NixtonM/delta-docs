@@ -1,0 +1,101 @@
+Merge Request Conventions
+=========================
+
+This page explains what to put in each section of a merge request description
+for this project. ``.gitlab/merge_request_templates/Default.md`` (added in
+Phase 17 by TMPL-02) is the fill-in template that GitLab auto-applies when you
+open a new MR; this page is the prose that explains each section so you fill it
+out with the right content. A contributor reading this page and a contributor
+opening a new MR in GitLab are reading two complementary surfaces of the same
+convention.
+
+What to Put in the MR Description
+-----------------------------------
+
+Every MR description should cover four topics:
+
+- **Summary** — one or two sentences stating what the MR does and why. Focus
+  on intent ("adds the euler-setup walkthrough so contributors can set up the
+  Euler module environment") rather than mechanics ("creates a new file").
+
+- **Linked REQ-IDs** — name every requirement ID from ``.planning/REQUIREMENTS.md``
+  that the MR fully or partially resolves, in the form ``Resolves DOC-19, DOC-20``
+  or ``Partially addresses CI-12``. If the MR touches no tracked requirement,
+  write ``None`` rather than leaving the field blank.
+
+- **Testing evidence** — describe how you verified correctness. For library
+  changes, cite the test targets you ran (``ctest --test-dir build -R <pattern>``
+  and their pass/fail counts). For documentation-only changes, cite the Sphinx
+  build result (``cmake --build build --target sphinx-docs`` with zero warnings).
+
+- **Verification evidence** — describe what you checked beyond the automated
+  test suite. For Sphinx pages this might be a local ``sphinx-build -W`` run or
+  a visual check of the rendered HTML. For C++ changes it might be a Valgrind
+  clean run or a thread-scaling measurement.
+
+Reviewer Checklist Expectations
+--------------------------------
+
+Before requesting review, self-tick the following:
+
+- Tests pass locally (``ctest --test-dir build --output-on-failure``).
+- The Sphinx docs target builds clean with zero warnings
+  (``cmake --build build --target sphinx-docs``).
+- Every REQ-ID listed in the MR description has a corresponding
+  ``[ ] → [x]`` flip in ``.planning/REQUIREMENTS.md`` if the MR fully
+  resolves it. Partial resolutions leave the checkbox unchecked and note
+  the remaining work in the MR description.
+- No new ``suppress_warnings`` entries were added to ``docs/sphinx/conf.py.in``
+  to silence a warning introduced by this MR. Fix the source, do not paper
+  over it.
+- The commit history is clean: no ``WIP:`` or debug-print commits left in.
+  Squash locally before pushing if needed.
+
+MR Creation Sequence
+---------------------
+
+Push the latest commit to the remote **before** running ``glab mr create``.
+GitLab's "Auto-cancel redundant pipelines" feature is inert on this project
+until CI-12 (Phase 18) lands, but the cleanliness rule still applies: the
+pipeline that a newly opened MR triggers should see the final commit, not a
+stale one.
+
+.. code-block:: bash
+
+   git push origin gsd/phase-NN-<name>
+   glab mr create --target-branch gsd-integration --remove-source-branch
+
+For the full merge mechanics (phase MR vs. milestone MR, ``--no-ff`` vs.
+fast-forward, local branch cleanup), see the branching-strategy page.
+
+Cosmetic-Only Rewrites and git blame
+--------------------------------------
+
+When a commit is purely cosmetic — bulk formatting, file rename, or a
+format-conversion port (for example, Markdown to RST) — the commit replaces
+every line in a file without changing any semantic content. Running
+``git blame`` on the new file shows only a single author and date, hiding the
+real history one commit deeper.
+
+To preserve ``git blame -C`` continuity, append the full 40-character SHA of
+any such commit to ``.git-blame-ignore-revs`` at the repository root. Enable
+the file locally with:
+
+.. code-block:: bash
+
+   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+The repository seeds ``.git-blame-ignore-revs`` with the Phase 16 conversion
+SHA for ``docs/sphinx/contributing/ci-architecture.rst`` (ported from
+``docs/ci_rationale.md``). Follow the same pattern for any future
+cosmetic-only rewrite that would obscure blame history.
+
+Phase 17 Template Scaffold
+---------------------------
+
+The MR template scaffold lives at ``.gitlab/merge_request_templates/Default.md``
+(added by Phase 17 TMPL-02). GitLab auto-applies it to every new MR opened
+against this project. The sections in the template mirror the conventions
+documented above (Summary / Linked REQ-IDs / Testing Evidence /
+Verification Evidence / Reviewer Checklist); when in doubt about what to
+write in any section, return to this page for the prose explanation.

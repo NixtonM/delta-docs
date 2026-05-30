@@ -1,0 +1,483 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Regenerating the CI Image" href="dockerfile-regen.html"><link rel="prev" title="CI Pipeline Architecture" href="ci-architecture.html">
+        <link rel="canonical" href="https://gitlab.ethz.ch/meyernic/delta/contributing/releasing.html">
+
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+        <title>Releasing a Milestone - DELTA 1.3.0</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../index.html"><div class="brand">DELTA 1.3.0</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  
+  <span class="sidebar-brand-text">DELTA 1.3.0</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting_started.html">Getting Started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../python-quickstart.html">Python Quickstart</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Design &amp; Algorithm</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../description.html">Developer Description</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../architecture.html">Developer Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../algorithm.html">M3C2 Algorithm Summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../results.html">Results</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../joss.html">DELTA — M3C2 for research-extensible point-cloud change detection</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api/cpp.html">C++ API Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/python.html">Python API Reference</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Contributor Guide</span></p>
+<ul class="current">
+<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">Contributor Guide</a><input aria-label="Toggle navigation of Contributor Guide" checked="" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="project-planning.html">How This Project Is Planned</a></li>
+<li class="toctree-l2"><a class="reference internal" href="branching.html">Branching Strategy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pr-conventions.html">Merge Request Conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="conventions.html">Coding Conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="euler-setup.html">Building on Euler</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ci-local.html">Running CI Locally</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ci-architecture.html">CI Pipeline Architecture</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Releasing a Milestone</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dockerfile-regen.html">Regenerating the CI Image</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="../_sources/contributing/releasing.rst.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="releasing-a-milestone">
+<h1>Releasing a Milestone<a class="headerlink" href="#releasing-a-milestone" title="Link to this heading">¶</a></h1>
+<p>This page is the canonical operational procedure for closing a GSD milestone
+and producing the matching course-required release. It runs at milestone close
+— after every phase has merged into <code class="docutils literal notranslate"><span class="pre">gsd-integration</span></code> and the milestone MR
+has merged into <code class="docutils literal notranslate"><span class="pre">main</span></code> — and is executed by the developer driving
+<code class="docutils literal notranslate"><span class="pre">/gsd:complete-milestone</span></code> and the follow-on <code class="docutils literal notranslate"><span class="pre">vX.Y</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">v0.3</span></code>) course
+tag. The five steps below are linked from the <code class="docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> preamble, which
+closes the cross-reference loop: the preamble names the procedure, this page
+<strong>is</strong> the procedure. Step 1 and Step 2 below directly prevent the regression
+that allowed v1.2 to ship with <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> <code class="docutils literal notranslate"><span class="pre">VERSION</span> <span class="pre">=</span> <span class="pre">1.1.0</span></code> and no
+<code class="docutils literal notranslate"><span class="pre">##</span> <span class="pre">[v1.2]</span></code> CHANGELOG section.</p>
+<section id="ship-procedure">
+<h2>Ship Procedure<a class="headerlink" href="#ship-procedure" title="Link to this heading">¶</a></h2>
+<p>Follow the five steps below at milestone close. Each step shows the exact
+edit or command, then explains the failure mode it prevents.</p>
+<ol class="arabic">
+<li><p><strong>Bump the project version in CMakeLists.txt.</strong></p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nb">project</span><span class="p">(</span><span class="s">DELTA</span>
+<span class="w">    </span><span class="s">VERSION</span><span class="w"> </span><span class="s">X.Y.Z</span><span class="w">          </span><span class="c"># bump here — single source of truth</span>
+<span class="w">    </span><span class="s">DESCRIPTION</span><span class="w"> </span><span class="s2">&quot;Deformation from Laser Scanning Terrain Analysis&quot;</span>
+<span class="w">    </span><span class="s">LANGUAGES</span><span class="w"> </span><span class="s">CXX</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">VERSION</span></code> is the single project version source. The next
+<code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">-B</span> <span class="pre">build</span></code> regenerates <code class="docutils literal notranslate"><span class="pre">Doxyfile</span></code> (<code class="docutils literal notranslate"><span class="pre">PROJECT_NUMBER</span></code>),
+<code class="docutils literal notranslate"><span class="pre">build/docs/sphinx/conf.py</span></code> (<code class="docutils literal notranslate"><span class="pre">release</span></code> / <code class="docutils literal notranslate"><span class="pre">version</span></code> / <code class="docutils literal notranslate"><span class="pre">html_title</span></code>),
+and <code class="docutils literal notranslate"><span class="pre">python/pydelta/__init__.py</span></code> (<code class="docutils literal notranslate"><span class="pre">__version__</span></code>) via
+<code class="docutils literal notranslate"><span class="pre">configure_file</span></code>. Without this bump every downstream documentation
+surface — Doxygen, Sphinx, <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">pydelta;</span> <span class="pre">pydelta.__version__</span></code> —
+silently renders the previous milestone’s version; this is the failure
+mode the v1.2 ship incident exposed. The regenerated
+<code class="docutils literal notranslate"><span class="pre">python/pydelta/__init__.py</span></code> must be committed alongside
+<code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> because Python packaging consumes it before
+<code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">-B</span> <span class="pre">build</span></code> runs in CI.</p>
+</li>
+<li><p><strong>Add the</strong> <code class="docutils literal notranslate"><span class="pre">##</span> <span class="pre">[vX.Y]</span></code> <strong>section to CHANGELOG.md.</strong></p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>## [Unreleased]
+
+## [vX.Y] - YYYY-MM-DD
+
+&lt;one-line milestone framing&gt;
+
+### Added
+- ...
+</pre></div>
+</div>
+<p>Rename the existing <code class="docutils literal notranslate"><span class="pre">##</span> <span class="pre">[Unreleased]</span></code> heading to
+<code class="docutils literal notranslate"><span class="pre">##</span> <span class="pre">[vX.Y]</span> <span class="pre">-</span> <span class="pre">YYYY-MM-DD</span></code> with the milestone ISO close-date, then insert
+a fresh empty <code class="docutils literal notranslate"><span class="pre">##</span> <span class="pre">[Unreleased]</span></code> block above it (the ritual described in
+the CHANGELOG preamble). Phase-narrative bullets are sourced from
+<code class="docutils literal notranslate"><span class="pre">.planning/MILESTONES.md</span></code> and <code class="docutils literal notranslate"><span class="pre">.planning/RETROSPECTIVE.md</span></code>; per-REQ
+traceability stays in <code class="docutils literal notranslate"><span class="pre">.planning/milestones/vX.Y-REQUIREMENTS.md</span></code> and is
+<strong>not</strong> duplicated here. The <code class="docutils literal notranslate"><span class="pre">##</span> <span class="pre">[vX.Y]</span></code> heading is what
+<code class="docutils literal notranslate"><span class="pre">scripts/check_release_consistency.sh</span></code> (Step 3) greps for — a missing
+section is exactly the regression the v1.2 ship incident produced.</p>
+</li>
+<li><p><strong>Run</strong> <code class="docutils literal notranslate"><span class="pre">scripts/check_release_consistency.sh</span></code> <strong>from repo root.</strong></p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bash<span class="w"> </span>scripts/check_release_consistency.sh
+</pre></div>
+</div>
+<p>The script asserts that <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> <code class="docutils literal notranslate"><span class="pre">VERSION</span></code> matches a
+<code class="docutils literal notranslate"><span class="pre">##</span> <span class="pre">[vX.Y]</span></code> heading in <code class="docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> and that the three
+<code class="docutils literal notranslate"><span class="pre">&#64;PROJECT_VERSION&#64;</span></code> cascade templates
+(<code class="docutils literal notranslate"><span class="pre">python/pydelta/__init__.py.in</span></code>, <code class="docutils literal notranslate"><span class="pre">Doxyfile.in</span></code>,
+<code class="docutils literal notranslate"><span class="pre">docs/sphinx/conf.py.in</span></code>) still contain the literal
+<code class="docutils literal notranslate"><span class="pre">&#64;PROJECT_VERSION&#64;</span></code> token. If the script exits non-zero, the diagnostic
+names both the file with the wrong or missing data and the file it was
+checked against — fix the named file, then re-run. Do <strong>not</strong> bypass the
+local check by relying on CI: the CI <code class="docutils literal notranslate"><span class="pre">check-release-consistency:</span></code> job
+(see <a class="reference internal" href="ci-architecture.html"><span class="doc">CI Pipeline Architecture</span></a>) is defense-in-depth for the case where the
+local check was skipped, not a substitute. The script is strict by design
+and will exit non-zero mid-milestone when <code class="docutils literal notranslate"><span class="pre">[Unreleased]</span></code> has not yet
+been renamed; this is correct, because the CI rules scope it to
+MR-to-<code class="docutils literal notranslate"><span class="pre">main</span></code> and <code class="docutils literal notranslate"><span class="pre">main</span></code>-push only.</p>
+</li>
+<li><p><strong>Tag the release and push the tag (one atomic command).</strong></p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>tag<span class="w"> </span>-a<span class="w"> </span>vX.Y<span class="w"> </span>-m<span class="w"> </span><span class="s2">&quot;vX.Y \-\- &lt;one-line goal&gt;&quot;</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>vX.Y
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">&amp;&amp;</span></code> between <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">tag</span> <span class="pre">-a</span></code> and <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">push</span> <span class="pre">origin</span></code> is
+load-bearing. The GitLab-observable timestamp for a tag is the <strong>push</strong>
+timestamp, not the local tag-object timestamp, so separating tag creation
+from the push can shift the visible timestamp past a course deadline
+(2026-06-01 for <code class="docutils literal notranslate"><span class="pre">v0.3</span></code>). Only run this step <strong>after</strong> the milestone MR
+has merged to <code class="docutils literal notranslate"><span class="pre">main</span></code> and the post-merge <code class="docutils literal notranslate"><span class="pre">main</span></code> pipeline has gone
+green — the sequencing constraint inherited from the course-release
+requirements. The <code class="docutils literal notranslate"><span class="pre">-a</span></code> (annotated) flag is required: lightweight tags
+carry no message and no author, and do not satisfy the rubric for a
+course-deliverable snapshot. The tag scheme is <code class="docutils literal notranslate"><span class="pre">vX.Y</span></code> for course
+releases (<code class="docutils literal notranslate"><span class="pre">v0.1</span></code>, <code class="docutils literal notranslate"><span class="pre">v0.2</span></code>, <code class="docutils literal notranslate"><span class="pre">v0.3</span></code>) — distinct from the GSD milestone
+IDs <code class="docutils literal notranslate"><span class="pre">v1.x</span></code> that anchor <code class="docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> sections (the dual-versioning
+scheme is named in the CHANGELOG preamble).</p>
+</li>
+<li><p><strong>Publish the GitLab release with both rendered doc surfaces attached.</strong></p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Identify the post-merge main pipeline that produced the artifacts</span>
+<span class="nv">PIPELINE_ID</span><span class="o">=</span><span class="k">$(</span>glab<span class="w"> </span>ci<span class="w"> </span>status<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--output<span class="w"> </span>json<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="p">|</span><span class="w"> </span>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">&#39;import json,sys; print(json.load(sys.stdin)[&quot;pipeline&quot;][&quot;id&quot;])&#39;</span><span class="k">)</span>
+
+<span class="c1"># Confirm the post-merge pipeline is success before fetching artifacts</span>
+<span class="nv">STATUS</span><span class="o">=</span><span class="k">$(</span>glab<span class="w"> </span>ci<span class="w"> </span>status<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--output<span class="w"> </span>json<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="p">|</span><span class="w"> </span>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">&#39;import json,sys; print(json.load(sys.stdin)[&quot;pipeline&quot;][&quot;status&quot;])&#39;</span><span class="k">)</span>
+<span class="nb">test</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$STATUS</span><span class="s2">&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>success
+
+<span class="c1"># Fetch both rendered doc surfaces (use glab job artifact — the glab ci subcommand is deprecated)</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>/tmp/vX.Y-artifacts<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/tmp/vX.Y-artifacts
+glab<span class="w"> </span>job<span class="w"> </span>artifact<span class="w"> </span>main<span class="w"> </span>submission-bundle<span class="w">   </span><span class="c1"># downloads docs/api/html/</span>
+glab<span class="w"> </span>job<span class="w"> </span>artifact<span class="w"> </span>main<span class="w"> </span>pages<span class="w">               </span><span class="c1"># downloads public/</span>
+zip<span class="w"> </span>-r<span class="w"> </span>delta-vX.Y-doxygen-api.zip<span class="w"> </span>docs/api/html
+zip<span class="w"> </span>-r<span class="w"> </span>delta-vX.Y-sphinx-docs.zip<span class="w"> </span>public
+
+<span class="c1"># Extract the [vX.Y] CHANGELOG section into a notes file</span>
+awk<span class="w"> </span><span class="s1">&#39;/^## \[vX.Y\]/{flag=1; next} /^## \[/{flag=0} flag&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>/scratch/60_delta/CHANGELOG.md<span class="w"> </span>&gt;<span class="w"> </span>/tmp/vX.Y-release-notes.md
+
+glab<span class="w"> </span>release<span class="w"> </span>create<span class="w"> </span>vX.Y<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--name<span class="w"> </span><span class="s2">&quot;vX.Y \-\- &lt;one-line goal&gt;&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--notes-file<span class="w"> </span>/tmp/vX.Y-release-notes.md<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>delta-vX.Y-doxygen-api.zip<span class="w"> </span>delta-vX.Y-sphinx-docs.zip
+</pre></div>
+</div>
+<p>Both rendered surfaces are frozen at the tag SHA — graders pulling the
+release tab get the full Doxygen API reference AND the full Sphinx
+narrative site (description, architecture, getting_started, results,
+joss, contributing) without chasing live URLs. Installed <code class="docutils literal notranslate"><span class="pre">glab</span></code> 1.97.0
+does not support extracting release notes from a changelog file via a
+flag, so the awk extract above is the canonical path; <code class="docutils literal notranslate"><span class="pre">--notes-file</span></code>
+(<code class="docutils literal notranslate"><span class="pre">-F</span></code>) also accepts <code class="docutils literal notranslate"><span class="pre">-</span></code> for stdin if piping is preferred over a temp
+file. <code class="docutils literal notranslate"><span class="pre">glab</span> <span class="pre">job</span> <span class="pre">artifact</span> <span class="pre">&lt;refName&gt;</span> <span class="pre">&lt;jobName&gt;</span></code> downloads the
+most-recent-successful pipeline’s artifact on the given ref — the
+explicit pipeline-ID lookup at the top of the block is belt-and-braces
+evidence for the operator log, not strictly required for the artifact
+fetch itself. The <code class="docutils literal notranslate"><span class="pre">submission-bundle:</span></code> artifact has a 1-week expiry per
+<code class="docutils literal notranslate"><span class="pre">.gitlab-ci.yml</span></code>, so this step must run within 7 days of the
+post-merge <code class="docutils literal notranslate"><span class="pre">main</span></code> pipeline; if it slips, push an empty commit to
+<code class="docutils literal notranslate"><span class="pre">main</span></code> to re-trigger and re-stamp the expiry. After publishing, record
+the release URL in <code class="docutils literal notranslate"><span class="pre">.planning/MILESTONES.md</span></code> so the milestone narrative
+carries the canonical link.</p>
+</li>
+</ol>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="dockerfile-regen.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Regenerating the CI Image</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="ci-architecture.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">CI Pipeline Architecture</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Releasing a Milestone</a><ul>
+<li><a class="reference internal" href="#ship-procedure">Ship Procedure</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="../_static/documentation_options.js?v=1f29e9d3"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

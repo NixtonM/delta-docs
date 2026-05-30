@@ -1,0 +1,26 @@
+Quickstart
+==========
+
+CLI Example
+-----------
+
+The committed test fixture ``tests/fixtures/data/utm_small.las`` contains ~1000 points
+centred near UTM coordinates ``(600000, 4100000, 100)``. Running M3C2 against itself
+produces near-zero distances at every core point (smoke-test the install):
+
+.. code-block:: bash
+
+   delta tests/fixtures/data/utm_small.las \
+         tests/fixtures/data/utm_small.las \
+         /tmp/delta-quickstart.laz \
+         --normal-scale 0.3 \
+         --projection-scale 0.2 \
+         --neighbourhood cylindrical \
+         --threads 4
+
+For the worked synthetic-plane and synthetic-sphere examples, see :doc:`results`.
+
+Python Example
+--------------
+
+See :doc:`python-quickstart` for the Python entry point.

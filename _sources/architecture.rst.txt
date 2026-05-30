@@ -1,0 +1,131 @@
+Developer Architecture
+======================
+
+The implementation follows the structure laid out in :doc:`description`.
+
+Main Components
+---------------
+
+``PointCloud`` is the central data model. It stores 3D coordinates in a
+``Matrix3Xf``-style column container and stores derived values such as normals,
+distances, LoD, and significance masks in named scalar fields.
+
+``Vec3`` and ``Matrix3Xf`` are project-local lightweight placeholder types
+declared in ``include/delta/Types.hpp``, not Eigen types. They exist so the
+public skeleton compiles in a stock C++17 toolchain; the production numerical
+work delegates to Eigen at the implementation-file boundary (PCA in
+``NormalEstimator`` uses ``Eigen::SelfAdjointEigenSolver``, the
+``BoundingBoxFilter`` corners are spelled as ``Eigen::Vector3f``). See
+``include/delta/Types.hpp`` for the placeholder type definitions and their
+documented Eigen replacement intent.
+
+``PointCloudLoader`` and ``PointCloudWriter`` define adapter interfaces for file
+formats. Four concrete adapters ship: ``XyzLoader`` and ``XyzWriter`` handle the
+ASCII whitespace-separated XYZ format with a header-aware scalar-field
+round-trip, and ``LasLoader`` and ``LasWriter`` provide LAS/LAZ I/O backed by
+vendored LASlib (PDRF-6, extra-bytes round-trip, LAZ codec via path-extension
+dispatch). The free functions ``makeLoaderForPath`` and ``makeWriterForPath``
+select the concrete adapter from a path's case-insensitive extension.
+
+``PointCloudFilter`` defines core-point selection. ``SpatialSubsamplingFilter``
+keeps one representative point per grid cell, and ``BoundingBoxFilter`` clips a
+cloud to an axis-aligned region.
+
+``KDTree`` is a neighbour-search facade. It is a nanoflann-backed PIMPL exposing
+the ``radiusSearch`` and ``knnSearch`` API; the underlying
+``KDTreeSingleIndexAdaptor`` provides logarithmic-cost queries.
+
+``NormalEstimator``, ``DistanceCalculator``, and ``UncertaintyEstimator`` own the
+computational stages. ``NormalEstimator`` derives per-core-point surface
+normals via PCA on the centred covariance matrix using
+``Eigen::SelfAdjointEigenSolver``. ``DistanceCalculator`` projects neighbour
+sets from both epochs onto each normal and emits the signed mean-projection
+distance. ``UncertaintyEstimator`` derives the 95 % Level of Detection
+(``lod95``) and the ``significant_change`` mask from shared roughness terms.
+All three add scalar fields to the core-point cloud instead of changing the
+original epoch clouds.
+
+``Neighbourhood`` is a runtime-selectable enum (``Cylindrical`` /
+``Spherical``); ``CylindricalNeighbourhood`` and ``SphericalNeighbourhood`` are
+the two corresponding stateless strategy structs. The cylindrical variant
+implements strict M3C2 neighbour selection via an over-query radius search plus
+an axial-distance filter along the local normal; the spherical variant skips
+the axial filter and returns the radius-search result verbatim. Strategy
+dispatch is templated (zero-overhead) in the inner loops; the runtime selection
+happens once per pipeline run.
+
+``DeltaPipeline`` composes the workflow: load or receive two epochs, derive core
+points, build spatial indices, estimate normals, compute signed distances,
+estimate LoD, and optionally write the result.
+
+``Progress`` is the per-pipeline-stage callback channel introduced in v1.x.
+``ProgressStage`` enumerates the eight stages (``CorePointSelection``,
+``BuildIndex`` / ``BuildIndex1`` / ``BuildIndex2``, ``EstimateNormals``,
+``NeighbourSearch``, ``ComputeDistances``, ``EstimateUncertainty``);
+``ProgressPhase`` marks Begin/End; ``ProgressEvent`` packages stage + phase +
+an optional count payload. ``ProgressReporter`` is a
+``std::function<void(const ProgressEvent&)>`` the caller supplies to
+``DeltaPipeline``; a default-constructed (empty) reporter is a no-op. Timing
+lives at the CLI sink in ``src/main.cpp`` so that the library stays
+chrono-free.
+
+All library code lives in ``namespace delta { ... }`` per the project's
+convention; file-local helpers live in unnamed namespaces in the corresponding
+``.cpp``.
+
+Design Choices
+--------------
+
+The first design choice is to keep data ownership simple. ``PointCloud`` owns its
+coordinates and scalar fields, while indices and estimators borrow read-only
+cloud references during a pipeline run.
+
+The second design choice is adapter isolation. File I/O and neighbour indexing
+sit behind small interfaces: concrete LAS/LAZ adapters (LASlib-backed) and ASCII
+XYZ adapters live behind ``PointCloudLoader`` / ``PointCloudWriter``, and
+nanoflann-backed indexing lives behind the ``KDTree`` facade. The pipeline
+composes these interfaces without depending on the concrete backends.
+
+The third design choice is scalar-field extensibility. The pipeline can attach
+new derived products by name, which matches common point-cloud tools and makes
+the output catalogue easy to inspect in Doxygen.
+
+UML Overview
+------------
+
+The UML diagram below is rendered from PlantUML source committed at
+``docs/assets/delta_uml.puml``. The CI ``verify-uml:`` job re-renders the
+source and diffs against the committed SVG; drift fails the gate (see
+:doc:`contributing/dockerfile-regen` for the CI image regen procedure).
+
+.. literalinclude:: ../assets/delta_uml.puml
+   :language: text
+
+.. image:: ../assets/delta_uml.svg
+   :alt: DELTA v1.x UML architecture diagram
+   :width: 100%
+
+Doxygen Catalogue
+-----------------
+
+The software catalogue is configured by ``Doxyfile.in`` (a CMake template that
+substitutes ``@PROJECT_VERSION@`` at configure time into ``build/Doxyfile``).
+It extracts the public classes, class relationships, inheritance diagrams, and
+the catalogue overview from ``docs/doxygen/mainpage.dox``.
+
+Generate it after configuring CMake with:
+
+.. code-block:: bash
+
+   cmake -B build
+   cmake --build build --target docs
+
+Generated HTML is written to ``docs/api/html``. Invoking ``doxygen Doxyfile``
+directly is unsupported because ``Doxyfile.in`` requires CMake substitution.
+
+.. note::
+
+   The v0.2 design-stage architecture is archived verbatim at
+   ``docs/manual/_archive/v0.2/architecture.rst`` for historical /
+   design-vs-implementation contrast. Use ``git log --follow`` to surface
+   pre-archive history.

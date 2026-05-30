@@ -1,0 +1,19 @@
+Results
+=======
+
+Cylindrical-vs-Spherical Comparison and Thread-Scaling
+------------------------------------------------------
+
+.. NOTE TO MAINTAINERS: the ``.. include::`` below slices ``docs/report.md``
+   Sections 2-3 (Cylindrical-vs-Spherical comparison + Thread-Scaling) using
+   the literal heading anchors ``## 2. Cylindrical-vs-Spherical Comparison on
+   Synthetic Data`` and ``## 4. Deviations from Earlier-Phase Architecture and
+   Rationale``. Section 4 is intentionally EXCLUDED (audit log, not v1.1
+   narrative). If those headings are renamed in ``report.md``, this include
+   silently produces an empty section. Keep the heading text stable, or update
+   the markers here in lockstep (D-06, D-07).
+
+.. include:: ../report.md
+   :parser: myst_parser.sphinx_
+   :start-after: ## 2. Cylindrical-vs-Spherical Comparison on Synthetic Data
+   :end-before: ## 4. Deviations from Earlier-Phase Architecture and Rationale

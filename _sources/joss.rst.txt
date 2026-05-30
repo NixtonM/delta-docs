@@ -1,0 +1,8 @@
+.. NOTE TO MAINTAINERS: ``docs/joss.rst`` is the canonical JOSS article;
+   ``docs/sphinx/joss.rst`` (this file) is a single-line ``.. include::``
+   relay so the article is browsable from the Sphinx site without
+   duplicating content. Edit ``../joss.rst`` for content changes; this
+   file should only ever be edited if the relay mechanism itself changes
+   (per Phase 22 D-18 + JOSS-04).
+
+.. include:: ../joss.rst

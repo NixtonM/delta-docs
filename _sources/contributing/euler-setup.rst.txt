@@ -1,0 +1,85 @@
+Building on Euler
+=================
+
+Euler is the ETH Zurich HPC cluster and the course-specified target platform for
+this project. The Euler login node requires a pinned set of Lmod modules before
+CMake can locate Eigen, Doxygen, and Graphviz at the right versions. The
+Phase 1 DEPS-* decisions fixed the module set to the ``stack/2024-06`` software
+stack; ``scripts/module_load.sh`` loads that set in one step.
+
+macOS and other-Linux contributors do not need this section — the Euler module
+setup is specific to the ETH HPC environment. macOS contributors can install
+the equivalent packages via Homebrew (Eigen, nanoflann, LASlib, a C++17-capable
+``clang++``), though that path is documented at face value and not actively
+tested in CI.
+
+Loading the Module Environment
+------------------------------
+
+.. note::
+
+   ``scripts/module_load.sh`` must be **sourced**, not executed::
+
+       source scripts/module_load.sh   # correct
+       bash scripts/module_load.sh     # WRONG — modules load only in the child shell
+       ./scripts/module_load.sh        # WRONG — same problem; parent shell unchanged
+
+   Lmod's ``module`` command is a shell function injected into your login session
+   by ``/etc/profile.d/zz_lmod.sh`` on Euler. Running the script in a sub-process
+   loads modules only in that sub-process; the modified environment is discarded
+   when the sub-process exits. Sourcing keeps all changes in your current interactive
+   shell so that subsequent ``cmake`` and compiler invocations see the correct
+   ``PATH`` and library paths.
+
+   See the script's own header comment for the full Lmod-shell-function explanation.
+
+Pinned Module Set
+-----------------
+
+The script loads the following modules from the ``stack/2024-06`` software stack:
+
+- ``stack/2024-06`` — base software stack
+- ``gcc/12.2.0`` — C++17 compiler
+- ``cmake/3.27.7`` — build system (>= 3.16 required)
+- ``eigen/3.4.0`` — linear algebra library for M3C2 numerics
+- ``doxygen/1.9.6`` — API documentation generator
+- ``graphviz/8.0.5`` — required by Doxygen (``HAVE_DOT = YES``)
+
+``nanoflann`` is intentionally **not** loaded from a system module — it is not
+available under ``stack/2024-06``. The project resolves nanoflann via the vendored
+single-header fallback at ``third_party/nanoflann/`` (``find_package(nanoflann 1.5
+QUIET CONFIG)`` in ``CMakeLists.txt``).
+
+End-to-End Build Sequence
+-------------------------
+
+After sourcing the module script, the full build-and-test sequence is:
+
+.. code-block:: bash
+
+   # 1. Source the pinned module set (must use 'source', not 'bash').
+   source scripts/module_load.sh
+
+   # 2. Populate submodules (LAStools, Catch2, nanoflann vendored copy).
+   git submodule update --init --recursive
+
+   # 3. Configure with tests enabled.
+   cmake -B build -DDELTA_BUILD_TESTS=ON
+
+   # 4. Build all targets in parallel.
+   cmake --build build --parallel
+
+   # 5. Run the test suite.
+   ctest --test-dir build --output-on-failure
+
+   # 6. Build the Sphinx + Doxygen documentation.
+   cmake --build build --target docs
+
+This code block is the full form retained here for contributor reference.
+The README's "Building on Euler" section now points here rather than repeating
+the sequence.
+
+The same procedure is also embedded in the top-of-file header comment of
+``scripts/module_load.sh`` for in-place readers; this page is the
+contributor-facing mirror, and the script header includes the full
+Lmod-shell-function explanation.

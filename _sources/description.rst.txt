@@ -1,0 +1,98 @@
+Developer Description
+=====================
+
+Objective
+---------
+
+DELTA is a parallelised point-cloud change-detection pipeline targeting
+deformation monitoring (landslide surveillance, rock face monitoring, slope
+stability). It estimates signed surface-to-surface distances between two
+co-registered TLS epochs while preserving statistical robustness.
+
+M3C2 [Lague2013]_ derives signed surface-to-surface distances by estimating a
+local normal at each core point, projecting both epochs along that normal, and
+taking the mean projected separation. The full algorithm walkthrough — including
+the Level of Detection derivation — lives in :doc:`algorithm`. Neighbour queries
+use a nanoflann-backed KD-tree facade with a two-step cylindrical search; see
+:doc:`architecture` for the strategy structs and component layout.
+
+Implementation Strategy
+-----------------------
+
+1. **Input & Preprocessing** — LAS/LAZ loading, optional subsampling, bbox filter.
+2. **KD-tree Construction** — single-threaded build, read-only, thread-safe at query.
+3. **Normal Estimation** — parallel local-neighbourhood normal at each core point.
+4. **Distance Computation** — parallel cylindrical-neighbourhood signed distance.
+5. **Uncertainty Estimation** — per-point Level of Detection from local roughness + registration error.
+6. **Output** — signed change, ``lod95``, and a significance mask via the LAS/LAZ or XYZ writers.
+
+Dependencies and Libraries
+--------------------------
+
+Shipped at v1.x; submodule shas in ``.gitmodules``, Python pins in ``pyproject.toml``.
+
+`nanoflann <https://github.com/jlblancoc/nanoflann>`_ [nanoflann]_
+   Header-only C++11 KD-tree backing ``delta::KDTree`` for all spatial queries.
+
+`Eigen <https://eigen.tuxfamily.org>`_
+   Shipped at v1.0+ for production linear algebra — covariance assembly and
+   eigendecomposition via ``Eigen::SelfAdjointEigenSolver``, replacing the v0.2
+   placeholder ``delta::Vec3`` / ``delta::Matrix3Xf`` types.
+
+`LASlib <https://lastools.github.io/>`_
+   Production LAS/LAZ I/O backend behind ``LasLoader`` / ``LasWriter`` (LAS 1.4
+   PDRF-6, extra-bytes, GeoKeys VLR); ``XyzLoader`` / ``XyzWriter`` ship for
+   synthetic fixtures.
+
+`CLI11 <https://github.com/CLIUtils/CLI11>`_
+   Header-only CLI parser for the ``delta`` executable, vendored at ``third_party/CLI11/``.
+
+`pybind11 <https://pybind11.readthedocs.io/>`_
+   Powers the ``pydelta`` bindings at v1.1; resolved via
+   ``find_package(pybind11 3.0 CONFIG)`` at configure time.
+
+OpenMP
+   Intra-node parallelism layer, used by ``#pragma omp`` in ``src/Estimators.cpp``
+   and ``src/DeltaPipeline.cpp``; no-OpenMP path exercised by CI ``build-noomp:``.
+
+`Catch2 v3 <https://github.com/catchorg/Catch2>`_
+   C++ test framework for the suite under ``tests/``; pinned as a git submodule
+   at ``third_party/Catch2/``.
+
+`scikit-build-core <https://scikit-build-core.readthedocs.io/>`_
+   Python build backend declared in ``pyproject.toml`` for the ``pydelta`` sdist + wheel.
+
+pydelta — Python entry point
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``pydelta`` is the pybind11 Python package wrapping the in-memory M3C2 pipeline
+shipped at v1.1. The primary entry point ``pydelta.run_m3c2(...)`` (exposed as
+``pydelta.run``) takes two ``(N, 3)`` C-contiguous NumPy arrays and returns a
+dict of float32 result arrays. Install with ``pip install -e python/`` or
+``pip install dist/*.tar.gz`` (matching CI). See :doc:`python-quickstart`.
+
+Architecture and Software Catalogue
+-----------------------------------
+
+Component layout, abstract interfaces, and UML diagram live in
+:doc:`architecture`. A Doxygen-rendered software catalogue is configured by
+``Doxyfile.in`` and exposed through the ``docs`` CMake target.
+
+References
+----------
+
+.. [Lague2013] Lague, D., Brodu, N., & Leroux, J. (2013). Accurate 3D
+   comparison of complex topography with terrestrial laser scanner:
+   Application to the Rangitikei canyon (N-Z). *ISPRS Journal of
+   Photogrammetry and Remote Sensing*, 82, 10–26.
+
+.. [nanoflann] Blanco, J.L. & Rai, P.K. (2014). nanoflann: a C++ header-only
+   fork of FLANN, a library for Nearest Neighbor (NN) with KD-trees.
+   https://github.com/jlblancoc/nanoflann
+
+.. note::
+
+   The v0.2 design-stage description is archived verbatim at
+   ``docs/manual/_archive/v0.2/description.rst`` for historical /
+   design-vs-implementation contrast. Use ``git log --follow`` to surface
+   pre-archive history.

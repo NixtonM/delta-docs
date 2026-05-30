@@ -1,0 +1,31 @@
+Python API Reference
+====================
+
+The ``pydelta`` Python bindings wrap the in-memory M3C2 pipeline. Inputs are
+NumPy ``(N, 3)`` arrays of ``float32`` or ``float64``; outputs are a dict of
+1-D ``float32`` arrays. For file IO (LAS/LAZ/XYZ), use ``laspy`` or the
+:doc:`../quickstart` CLI surface. Use the "On this page" sidebar on the right
+for in-page navigation.
+
+Module-Level Entry Point
+------------------------
+
+.. autofunction:: pydelta.run
+
+Pipeline
+--------
+
+.. autoclass:: pydelta.Pipeline
+   :members:
+
+Configuration
+-------------
+
+.. autoclass:: pydelta.Config
+   :members:
+
+Neighbourhood Strategy
+----------------------
+
+.. autoclass:: pydelta.Neighbourhood
+   :members:

@@ -1,0 +1,52 @@
+How This Project Is Planned
+===========================
+
+The ``.planning/`` directory at the root of this repository holds the planning
+artifacts for this project — a project-local workflow convention called
+Get-Shit-Done (GSD). This page is a brief orientation for external contributors
+who see ``.planning/`` in the file tree and want to know what it is, not a
+tutorial on how to drive the GSD workflow itself.
+
+What is in .planning/
+---------------------
+
+The top-level files and directory pattern you will encounter:
+
+- ``PROJECT.md`` — the project's core value statement and a table of key
+  architectural and workflow decisions made across phases.
+- ``ROADMAP.md`` — the list of phases grouped into milestones, with progress
+  indicators and per-phase status (planning / executing / complete).
+- ``REQUIREMENTS.md`` — the REQ-ID register. Each requirement has a short
+  identifier (e.g. ``DOC-22``, ``CI-11``) that MR descriptions reference so
+  reviewers can trace a change back to its motivating requirement.
+- ``STATE.md`` — the current execution position: which phase is active, what
+  decisions have been logged, and what is deferred.
+- ``.planning/phases/NN-<slug>/`` — one directory per phase. Inside each you
+  will typically find a ``NN-CONTEXT.md`` (research and decisions), one or more
+  ``NN-NN-PLAN.md`` files (task lists for each plan in the phase), and a
+  ``NN-NN-SUMMARY.md`` produced after execution confirming what shipped.
+
+Phase and milestone cadence
+---------------------------
+
+Work is grouped into **phases** and **milestones**. A phase is a focused unit
+of work — a single feature, a migration, or a documentation surface — with its
+own planning artifacts and decision log. A milestone groups several related
+phases into a coherent capability: for example, the v1.0 milestone covered the
+initial M3C2 baseline, v1.1 added Python bindings and CI hardening, and v1.2
+(the current milestone) closes the contributor documentation surface. The
+milestone boundaries appear in ``ROADMAP.md`` alongside the phase list.
+
+External contributors and GSD
+-----------------------------
+
+GSD is the maintainer's tool for routing planning, execution, and verification
+through ``.planning/``. External contributors do not need to drive the GSD
+workflow themselves. The standard contribution path is to open a merge request
+against ``gsd-integration`` following the branching strategy; the maintainer
+integrates the MR through GSD on the way to a milestone close.
+
+You can ignore ``.planning/`` entirely if you only want to read or modify the
+code. If you want to pick up an open work item, follow
+``.planning/REQUIREMENTS.md`` to find an unresolved REQ-ID and mention it in
+your MR description so the traceability table stays current.
